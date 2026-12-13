@@ -162,6 +162,16 @@ body.event .tabs{grid-template-columns:1fr}
 .mcard .x::before{content:'';position:absolute;inset:-8px}
 .mcard:active{transform:scale(.96)}
 #bigpic{display:block;width:auto;max-width:min(100%,360px);max-height:56vh;margin:0 auto 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+/* my voice: record your own lines */
+#clipList{display:flex;flex-direction:column;gap:6px;padding:4px 0 14px}
+.clip{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0 2px}
+.clip .t{flex:1;min-width:0;font-weight:600}
+.clip .t small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+.clip button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;font-weight:700;font-size:14px;min-width:44px}
+.clip .rec{color:#ff6b5e}
+.clip .rec.on{background:#d93a2b;color:#fff;border-color:#d93a2b}
+.clip .has{color:var(--go)}
+@media (prefers-reduced-motion:no-preference){ .clip .rec.on{animation:pulse 1s infinite} }
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -451,6 +461,13 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     <pre id="diag" hidden></pre>
   </details>
 
+  <details id="myvoice">
+    <summary>My voice <span id="myCount" style="color:var(--muted);font-weight:600"></span></summary>
+    <p class="quiet" style="margin:4px 0 10px">Record yourself saying these lines. The app plays your voice instead of the phone's voice whenever it says them. Card text still uses the phone voice.</p>
+    <div class="opt"><label for="useMine">Use my recordings</label><input id="useMine" type="checkbox" checked></div>
+    <div id="clipList"></div>
+  </details>
+
   <footer>
     Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Shot Caller is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.
   </footer>
@@ -624,11 +641,13 @@ function playChime(){ try{ actx=actx||new (window.AudioContext||window.webkitAud
     return end; }catch(e){ return 0; } }
 function chimeThen(go){ clearTimeout(chimeT); if(!$('chime').checked){ go(); return; }
   const end=playChime(); if(!end){ go(); return; } chimeT=setTimeout(()=>{ if(speaking) go(); },Math.min(650,Math.round(end*1000)+60)); }
-function stopSpeaking(){ clearTimeout(chimeT); queue=[]; if(synth) synth.cancel(); setPlaying(false); }
+function stopSpeaking(){ clearTimeout(chimeT); queue=[]; if(typeof stopClip==='function') stopClip(); if(synth) synth.cancel(); setPlaying(false); }
 function next(){ if(!queue.length){ setPlaying(false); return; }
+  if(typeof myClipFor==='function'){ const mine=myClipFor(queue[0]); if(mine){ queue.shift(); playClip(mine,()=>{ if(speaking) next(); }); return; } }
+  if(!synth){ queue.shift(); next(); return; }
   const u=new SpeechSynthesisUtterance(queue.shift()); const v=voices.find(x=>x.name===$('voice').value); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US';
   u.rate=+$('rate').value; u.pitch=+$('pitch').value; u.volume=1; u.onend=next; u.onerror=e=>{ if(e.error==='interrupted'||e.error==='canceled') return; next(); }; synth.speak(u); }
-function sayList(list){ if(!synth||!list.length) return; stopSpeaking(); queue=list.slice(); setPlaying(true); chimeThen(next); }
+function sayList(list){ if(!list.length||(!synth&&!(typeof clips!=='undefined'&&clips.size))) return; stopSpeaking(); queue=list.slice(); setPlaying(true); chimeThen(next); }
 function speak(){ if(!current) return; if(!synth){ status('This browser cannot read aloud. Use "Show big" so your opponent can read the card.',true); return; }
   stopSpeaking(); queue=speakable(current,{what:$('what').value,skipReminder:$('remind').checked}); setPlaying(true); chimeThen(next); }
 $('read').onclick=()=>{ speaking?stopSpeaking():speak(); };
@@ -1086,7 +1105,7 @@ function sayPhrase(text,btn){ sayList([text]); buzz(20);
   const b=$('bigsay'); b.textContent=text; b.hidden=false; clearTimeout(bigT); bigT=setTimeout(()=>{ b.hidden=true; },1800);
   if(btn){ btn.classList.add('said'); setTimeout(()=>btn.classList.remove('said'),900); } }
 $('bigsay').onclick=()=>{ $('bigsay').hidden=true; };
-function drawPhrases(){ const g=$('phraseGrid'), list=phraseList(), editing=$('phrases').classList.contains('editing'); g.textContent='';
+function drawPhrases(){ if(typeof drawClips==='function'&&$('clipList')) setTimeout(drawClips); const g=$('phraseGrid'), list=phraseList(), editing=$('phrases').classList.contains('editing'); g.textContent='';
   list.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='phrase'; b.textContent=t;
     const d=document.createElement('span'); d.className='del'; d.textContent='×'; d.setAttribute('aria-label','Remove '+t); b.append(d);
     b.onclick=e=>{ if($('phrases').classList.contains('editing')){ const l=phraseList(); l.splice(i,1); store.set('phrases',l.length?l:[]); if(!l.length) store.set('phrases',['I pass']); drawPhrases(); return; } sayPhrase(t,b); };
@@ -1097,6 +1116,59 @@ $('phraseSave').onclick=addPhrase; $('phraseNew').addEventListener('keydown',e=>
 const resetBtn=document.createElement('button'); resetBtn.type='button'; resetBtn.className='plain'; resetBtn.textContent='Reset to the starting phrases'; resetBtn.onclick=()=>{ store.set('phrases',null); drawPhrases(); toast('Phrases reset.'); }; $('phraseAdd').after(resetBtn); resetBtn.hidden=true;
 $('phraseEdit').addEventListener('click',()=>{ resetBtn.hidden=!$('phrases').classList.contains('editing'); });
 drawPhrases();
+
+/* ---------- my voice: the player records lines once, and the app plays them back instead of the phone voice ---------- */
+const clipKey=t=>(t||'').toLowerCase().replace(/[^a-z0-9' ]/g,'').replace(/\s+/g,' ').trim();
+const clips=new Map();        // line -> sound ready to play
+let clipDB=null;
+function openClipDB(){ return new Promise(res=>{ try{ const r=indexedDB.open('shotcaller',1); r.onupgradeneeded=()=>r.result.createObjectStore('clips'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }catch(e){ res(null); } }); }
+function dbDo(mode,fn){ return new Promise(res=>{ if(!clipDB) return res(null); try{ const tx=clipDB.transaction('clips',mode), st=tx.objectStore('clips'); const r=fn(st); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>res(null); }catch(e){ res(null); } }); }
+function audioCtx(){ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+async function prepClip(blob){        // cut the silence at both ends and even out the loudness, so it sounds snappy and as loud as the phone voice
+  const ctx=audioCtx(), buf=await ctx.decodeAudioData(await blob.arrayBuffer()); const d=buf.getChannelData(0); let peak=0; for(let i=0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>peak) peak=a; }
+  const thr=Math.max(0.02,peak*0.08); let a=0,b=d.length-1; while(a<b&&Math.abs(d[a])<thr) a++; while(b>a&&Math.abs(d[b])<thr) b--;
+  a=Math.max(0,a-Math.round(buf.sampleRate*0.06)); b=Math.min(d.length-1,b+Math.round(buf.sampleRate*0.12));
+  return {buf,start:a/buf.sampleRate,dur:(b-a+1)/buf.sampleRate,gain:peak>0?Math.min(6,0.92/peak):1}; }
+async function loadClips(){ clipDB=await openClipDB(); if(!clipDB) return;
+  const keys=await dbDo('readonly',st=>st.getAllKeys())||[];
+  for(const k of keys){ const blob=await dbDo('readonly',st=>st.get(k)); if(blob) try{ clips.set(k,await prepClip(blob)); }catch(e){} }
+  drawClips(); }
+let clipSrc=null;
+function playClip(c,done){ try{ const ctx=audioCtx(), src=ctx.createBufferSource(), g=ctx.createGain(); src.buffer=c.buf; g.gain.value=c.gain; src.connect(g).connect(ctx.destination);
+    src.onended=()=>{ if(clipSrc===src){ clipSrc=null; done&&done(); } }; clipSrc=src; src.start(0,c.start,c.dur); }catch(e){ done&&done(); } }
+function stopClip(){ if(clipSrc){ const s=clipSrc; clipSrc=null; try{ s.stop(); }catch(e){} } }
+function myClipFor(text){ return $('useMine').checked?clips.get(clipKey(text)):null; }
+function voiceLines(){ return phraseList().map(t=>({t,k:'Quick phrase'})).concat(PHSAY.map(p=>({t:'Your '+p+'.',k:'Said when your turn reaches this phase'}))); }
+function drawClips(){ const box=$('clipList'); if(!box) return; box.textContent=''; const lines=voiceLines(); let n=0;
+  lines.forEach(({t,k})=>{ const has=clips.has(clipKey(t)); if(has) n++;
+    const row=document.createElement('div'); row.className='clip';
+    const lab=document.createElement('div'); lab.className='t'; lab.textContent=t; const sm=document.createElement('small'); sm.textContent=has?'✓ Recorded in your voice':k; if(has) sm.className='has'; lab.append(sm);
+    const rec=document.createElement('button'); rec.type='button'; rec.className='rec'; rec.textContent=has?'Redo':'● Rec'; rec.onclick=()=>recordLine(t,rec);
+    row.append(lab,rec);
+    if(has){ const play=document.createElement('button'); play.type='button'; play.textContent='▶'; play.setAttribute('aria-label','Play '+t); play.onclick=()=>{ stopSpeaking(); playClip(clips.get(clipKey(t))); };
+      const del=document.createElement('button'); del.type='button'; del.textContent='×'; del.setAttribute('aria-label','Delete the recording of '+t);
+      del.onclick=async()=>{ clips.delete(clipKey(t)); await dbDo('readwrite',st=>st.delete(clipKey(t))); drawClips(); toast('Deleted. The phone voice will say it again.'); };
+      row.append(play,del); }
+    box.append(row); });
+  $('myCount').textContent=n?'('+n+' recorded)':''; }
+let recNow=null;
+async function recordLine(text,btn){
+  if(recNow){ const same=recNow.text===text; recNow.stop(); if(same) return; }
+  if(!window.MediaRecorder||!navigator.mediaDevices){ toast('This browser cannot record. Try Chrome.',true); return; }
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ toast('Chrome needs microphone permission to record. Allow it and try again.',true); return; }
+  stopSpeaking(); const parts=[], mr=new MediaRecorder(stream); let timer=0;
+  recNow={text,stop:()=>{ clearTimeout(timer); if(mr.state!=='inactive') mr.stop(); }};
+  btn.classList.add('on'); btn.textContent='■ Stop'; buzz(20); toast('Recording… say "'+text+'" then tap Stop.');
+  mr.ondataavailable=e=>{ if(e.data&&e.data.size) parts.push(e.data); };
+  mr.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); recNow=null; btn.classList.remove('on');
+    const blob=new Blob(parts,{type:mr.mimeType||'audio/webm'});
+    try{ const c=await prepClip(blob); if(c.dur<0.25||c.gain>=6){ toast('I did not hear anything. Try again a little closer to the phone.',true); drawClips(); return; }
+      clips.set(clipKey(text),c); await dbDo('readwrite',st=>st.put(blob,clipKey(text))); drawClips(); playClip(c); toast('Saved. This is how it will sound.'); }
+    catch(e){ toast('That recording did not work. Try again.',true); drawClips(); } };
+  mr.start(); timer=setTimeout(()=>recNow&&recNow.stop(),8000); }
+$('useMine').checked=store.get('useMine',true); $('useMine').onchange=()=>store.set('useMine',$('useMine').checked);
+loadClips(); drawClips();
 
 /* ---------- in-app browser notice and phone check ---------- */
 const UA=navigator.userAgent, inApp=/; wv\)|\bwv\b|FBAN|FBAV|Instagram|Line\/|GSA\//.test(UA);
