@@ -77,6 +77,42 @@ summary{padding:13px 0;font-weight:700;cursor:pointer}
 footer{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:6px}
 footer a{color:var(--muted)}
 
+/* add row, tabs, game, deck */
+.addrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.addrow button{padding:11px 6px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);font-weight:700;font-size:15px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.tab{padding:13px 8px;border:0;background:var(--bg2);font-weight:700;color:var(--muted)}
+.tab.on{background:var(--brass);color:var(--brass-ink)}
+#game,#deck{display:flex;flex-direction:column;gap:10px}
+.turn{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.turn.opp{border-color:var(--stop)}
+#turnWho{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.turn.opp #turnWho{color:#ffb3ac}
+#phaseName{font-family:var(--serif);font-size:26px;font-weight:700;line-height:1.1}
+.plain{background:none;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--muted);font-size:14px;align-self:flex-start}
+.phases{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.phases::-webkit-scrollbar{display:none}
+.phases button{flex:1 0 auto;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);font-size:13px;color:var(--muted);font-weight:600}
+.phases button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#nextPhase{background:var(--brass);color:var(--brass-ink)}
+#alerts{display:flex;flex-direction:column;gap:8px}
+.alert{text-align:left;background:var(--paper);color:var(--paper-ink);border:0;border-left:6px solid var(--go);border-radius:10px;padding:10px 12px;font-family:var(--serif);font-size:17px;line-height:1.35;width:100%}
+.alert b{display:block;font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--paper-muted);margin-bottom:2px}
+.alert.warn{border-left-color:var(--stop)}
+.alert.warn b{color:#9a2a22}
+.quiet{color:var(--muted);font-size:15px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--bg2);border-radius:999px;overflow:hidden;max-width:100%}
+.chip button{background:none;border:0;padding:9px 12px;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .x{padding:9px 12px 9px 6px;color:var(--muted);font-weight:700}
+.chip.theirs{border-color:#7a3a36}
+.watch{display:flex;flex-direction:column;gap:6px}
+.watch .alert{font-size:15.5px}
+#deckList{display:flex;flex-direction:column;gap:6px}
+.drow{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px}
+.drow .nm{flex:1;min-width:0;background:none;border:0;text-align:left;padding:9px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;font-size:14px;font-weight:600;flex:none}
+
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -136,9 +172,48 @@ footer a{color:var(--muted)}
     <button class="big" id="show" type="button">Show big</button>
   </div>
 
+  <div class="addrow" id="addRow" hidden>
+    <button id="toMine" type="button">+ My field</button>
+    <button id="toTheirs" type="button">+ Opponent's field</button>
+    <button id="toDeck" type="button">+ My deck</button>
+  </div>
+
   <section id="recentWrap" hidden>
     <h2>Recent cards</h2>
     <div id="recent"></div>
+  </section>
+
+  <nav class="tabs" aria-label="Game tools">
+    <button class="tab on" id="tabGame" type="button">Game</button>
+    <button class="tab" id="tabDeck" type="button">My deck <span id="deckCount"></span></button>
+  </nav>
+
+  <section id="game" aria-label="Game">
+    <div class="turn" id="turnBox">
+      <div><div id="turnWho">Your turn</div><div id="phaseName">Untap</div></div>
+      <button class="plain" id="switchTurn" type="button">Switch turn</button>
+    </div>
+    <div class="phases" id="phases"></div>
+    <button class="big" id="nextPhase" type="button">Next: Upkeep</button>
+    <div id="alerts"></div>
+    <h2>Your field</h2>
+    <div class="chips" id="mine"></div>
+    <details id="fromDeck"><summary>Add from my deck</summary><div class="chips" id="deckPick" style="padding-bottom:12px"></div></details>
+    <h2>Opponent's field</h2>
+    <div class="chips" id="theirs"></div>
+    <h2>Watch for</h2>
+    <div class="watch" id="watch"></div>
+    <button class="plain" id="newGame" type="button">New game (clear both fields)</button>
+  </section>
+
+  <section id="deck" aria-label="My deck" hidden>
+    <p class="quiet">Load your cards before the game. During the game, each one is a tap away under "Add from my deck."</p>
+    <button class="way" id="deckScan" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Scan cards into my deck</span>
+    </button>
+    <div id="deckList"></div>
+    <button class="plain" id="deckClear" type="button">Clear my deck</button>
   </section>
 
   <details id="settings">
@@ -148,6 +223,7 @@ footer a{color:var(--muted)}
     <div class="opt"><label for="what">Read</label><select id="what"><option value="all">Name, cost, type and effect</option><option value="effect">Name and effect only</option></select></div>
     <div class="opt"><label for="remind">Skip reminder text in brackets</label><input id="remind" type="checkbox"></div>
     <div class="opt"><label for="auto">Read as soon as a card is found</label><input id="auto" type="checkbox" checked></div>
+    <div class="opt"><label for="announce">Announce each phase and its effects</label><input id="announce" type="checkbox" checked></div>
     <div class="opt" style="color:var(--muted);font-size:14px">Loudness follows your phone's media volume. Turn it up before the game.</div>
   </details>
 
@@ -257,7 +333,7 @@ function showCard(card,speakNow){
   current=card; stopSpeaking();
   $('card').innerHTML=cardHTML(card)+(imageOf(card)?'<button id="art" type="button">See the card picture</button>':'');
   const a=$('art'); if(a) a.onclick=()=>{ $('img').src=imageOf(card); $('img').alt=card.name; $('imgview').hidden=false; };
-  $('cardWrap').hidden=false; $('actions').hidden=false; status('');
+  $('cardWrap').hidden=false; $('actions').hidden=false; $('addRow').hidden=false; status('');
   $('q').value=card.name; hideSugg();
   remember(card.name);
   if(speakNow&&$('auto').checked) speak();
@@ -304,12 +380,13 @@ function stopSpeaking(){ queue=[]; if(synth) synth.cancel(); setPlaying(false); 
 function next(){ if(!queue.length){ setPlaying(false); return; }
   const u=new SpeechSynthesisUtterance(queue.shift()); const v=voices.find(x=>x.name===$('voice').value); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US';
   u.rate=+$('rate').value; u.volume=1; u.onend=next; u.onerror=e=>{ if(e.error==='interrupted'||e.error==='canceled') return; next(); }; synth.speak(u); }
+function sayList(list){ if(!synth||!list.length) return; stopSpeaking(); queue=list.slice(); setPlaying(true); next(); }
 function speak(){ if(!current) return; if(!synth){ status('This browser cannot read aloud. Use "Show big" so your opponent can read the card.',true); return; }
   stopSpeaking(); queue=speakable(current,{what:$('what').value,skipReminder:$('remind').checked}); setPlaying(true); next(); }
 $('read').onclick=()=>{ speaking?stopSpeaking():speak(); };
 if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
 [['voice','voice'],['rate','rate'],['what','what']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null&&id!=='voice') el.value=v; el.addEventListener('change',()=>store.set(k,el.value)); });
-[['remind','remind'],['auto','auto']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null) el.checked=v; el.addEventListener('change',()=>store.set(k,el.checked)); });
+[['remind','remind'],['auto','auto'],['announce','announce']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null) el.checked=v; el.addEventListener('change',()=>store.set(k,el.checked)); });
 
 /* ---------- show big, card picture ---------- */
 $('show').onclick=()=>{ if(!current) return; $('bigbody').innerHTML=cardHTML(current); $('bigview').hidden=false; $('bigview').scrollTop=0; };
@@ -332,7 +409,7 @@ $('mic').onclick=()=>{
 };
 
 /* ---------- scanning the card ---------- */
-let stream=null, worker=null, workerP=null;
+let stream=null, worker=null, workerP=null, scanDest=null;
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.append(s); }); }
 function getWorker(){ if(workerP) return workerP;
   workerP=(async()=>{ if(!window.Tesseract) await loadScript('vendor/tesseract.min.js');
@@ -351,27 +428,110 @@ function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' 
   const w=t.split(' '); while(w.length>1&&w[w.length-1].length<=2&&!/^(of|to|in|at|on|it|us|me|go|up|ox)$/i.test(w[w.length-1])) w.pop();
   while(w.length>1&&w[0].length<=1&&!/^[AI]$/.test(w[0])) w.shift(); return w.join(' '); }
 async function readFrame(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return cleanOCR(r.data.text); }
-async function openScan(){
-  stopSpeaking();
+async function openScan(dest){
+  scanDest=dest||null; stopSpeaking();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ status('This browser cannot use the camera. Type or say the card name.',true); return; }
   try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}); }
   catch(e){ status(e.name==='NotAllowedError'?'The camera is blocked. Allow it in your browser settings, or type the name.':'The camera could not start. Type or say the card name.',true); return; }
-  const v=$('video'); v.srcObject=stream; await v.play().catch(()=>{}); $('scan').hidden=false; $('scanTip').textContent="Line up the card's name inside the box";
+  const v=$('video'); v.srcObject=stream; await v.play().catch(()=>{}); $('scan').hidden=false; $('scanTip').textContent="Line up the card's name inside the box"; $('scanClose').textContent=scanDest?'Done':'Cancel'; $('snap').textContent=scanDest?'Add this card':'Read this card';
   getWorker().catch(()=>{});     // start loading the reader while the user aims
 }
 function closeScan(){ $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
-$('cam').onclick=openScan; $('scanClose').onclick=closeScan;
+$('cam').onclick=()=>openScan(null); $('scanClose').onclick=closeScan;
 $('snap').onclick=async()=>{
   const v=$('video'); if(!v.videoWidth) return; $('snap').disabled=true; $('scanTip').textContent='Reading the name…';
   try{ const name=await readFrame(cropTitle(v));
     if(name.length<3){ $('scanTip').textContent='I could not read a name. Move closer, hold steady, and try again.'; $('snap').disabled=false; return; }
+    if(scanDest==='deck'){ let card=null; try{ card=await fetchCard(name); }catch(e){ $('scanTip').textContent='Could not reach the card database. Check your connection.'; $('snap').disabled=false; return; }
+      if(card){ const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Scan the next card, or tap Done.'; }
+      else $('scanTip').textContent='I read "'+name+'" but found no card. Try again, or tap Done and type it.';
+      $('snap').disabled=false; return; }
     closeScan(); $('q').value=name; const ok=await lookup(name,true);
     if(!ok&&$('sugg').hidden) status('I read "'+name+'" but found no card with that name. Fix the spelling above or scan again.',true);
   }catch(e){ $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; $('snap').disabled=false; }
 };
+async function fetchCard(name){     // a card, or null when nothing matches; throws when offline
+  let r=await getJSON(API+'/cards/named?fuzzy='+encodeURIComponent(name));
+  if(r.ok&&r.j&&r.j.object==='card') return r.j;
+  const a=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(name)); const names=(a.ok&&a.j&&a.j.data)||[];
+  if(!names.length) return null; r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(names[0])); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
+
+/* ---------- deck and game ---------- */
+const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End step'], PHKEY=['untap','upkeep','draw','main1','combat','main2','end'];
+const PHSAY=['untap step','upkeep','draw step','first main phase','combat','second main phase','end step'];
+let deck=store.get('deck',[]), game=store.get('game',null)||{mine:[],theirs:[],turn:'me',phase:0};
+function trim(c){ const f=x=>({name:x.name,mana_cost:x.mana_cost,type_line:x.type_line,oracle_text:x.oracle_text,power:x.power,toughness:x.toughness,loyalty:x.loyalty,defense:x.defense});
+  const o=f(c); if(c.card_faces&&c.card_faces.length&&c.oracle_text===undefined) o.card_faces=c.card_faces.map(f); const img=imageOf(c); if(img) o.image_uris={normal:img}; return o; }
+function abilities(card){ const out=[]; faces(card).forEach(f=>(f.oracle_text||'').split('\n').forEach(l=>{ l=l.trim(); if(l) out.push(l); })); return out; }
+function phaseOf(line){           // which phase an ability triggers in, and on whose turn
+  const m=line.match(/at the beginning of (?:the )?(your|each player's|each opponent's|each of your|each|that player's|their)?\s*(?:next )?(upkeep|draw step|precombat main phase|first main phase|postcombat main phase|second main phase|combat|declare attackers step|end step)s?( on your turn)?/i);
+  if(m){ const w=(m[1]||'').toLowerCase(), p=m[2].toLowerCase();
+    const who=m[3]||w==='your'||w==='each of your'?'you':w==="each opponent's"?'opp':'each';
+    const phase=p==='upkeep'?'upkeep':p==='draw step'?'draw':/precombat|first/.test(p)?'main1':/postcombat|second/.test(p)?'main2':p==='end step'?'end':'combat';
+    return {phase,who}; }
+  if(/at (?:the )?end of combat/i.test(line)) return {phase:'combat',who:'each'};
+  const u=line.match(/during (your|each player's|each other player's|its controller's|their controller's|each) (?:next )?untap step/i);
+  if(u) return {phase:'untap',who:u[1].toLowerCase()==='your'?'you':'each'};
+  return null; }
+const CAT={combat:/\b(attacks?|attacking|attacked|blocks?|blocking|blocked|combat damage)\b/i, cast:/\b(casts?\b|counter target|spells?\b[^.]*\bcosts?\b|can't cast|can't be cast)/i, draw:/whenever (an opponent|a player|you) draws?/i};
+function phaseItems(g){           // what matters in the current phase, from both fields
+  const k=PHKEY[g.phase], T=g.turn, out=[];
+  [['me',g.mine],['opp',g.theirs]].forEach(([owner,list])=>list.forEach(e=>abilities(e.card).forEach(line=>{
+    const ph=phaseOf(line), mineTurn=T===owner; let hit=false;
+    if(ph){ hit=ph.phase===k&&(ph.who==='each'||(ph.who==='you'&&mineTurn)||(ph.who==='opp'&&!mineTurn)); }
+    else if(k==='combat') hit=CAT.combat.test(line);
+    else if(k==='main1'||k==='main2') hit=!mineTurn&&CAT.cast.test(line);
+    else if(k==='draw') hit=CAT.draw.test(line)&&(!mineTurn||/you draw/i.test(line));
+    if(hit) out.push({owner,name:e.card.name,line,warn:owner==='opp'});
+  })));
+  return out.sort((a,b)=>(b.warn?1:0)-(a.warn?1:0)); }
+function watchItems(g){ const out=[]; [['me',g.mine],['opp',g.theirs]].forEach(([owner,list])=>list.forEach(e=>abilities(e.card).forEach(line=>{ if(/^(When|Whenever)\b/.test(line)&&!phaseOf(line)) out.push({owner,name:e.card.name,line,warn:owner==='opp'}); }))); return out; }
+const label=it=>(it.owner==='opp'?"Opponent's ":'Your ')+it.name;
+const sayItem=it=>(it.warn?'Warning. ':'')+label(it)+': '+sayText(it.line,true);
+function alertEl(it){ const b=document.createElement('button'); b.type='button'; b.className='alert'+(it.warn?' warn':''); const h=document.createElement('b'); h.textContent=(it.warn?'Warning · ':'')+label(it); const t=document.createElement('span'); t.innerHTML=syms(it.line).replace(/\(([^)]*)\)/g,'<i>($1)</i>'); b.append(h,t); b.onclick=()=>sayList([sayItem(it)]); return b; }
+function chipEl(e,side,i){ const c=document.createElement('span'); c.className='chip'+(side==='theirs'?' theirs':''); const n=document.createElement('button'); n.type='button'; n.textContent=e.card.name; n.onclick=()=>{ showCard(e.card,true); scrollTo({top:0,behavior:'smooth'}); };
+  const x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','Remove '+e.card.name); x.onclick=()=>{ game[side].splice(i,1); saveGame(); drawGame(); }; c.append(n,x); return c; }
+function quiet(text){ const p=document.createElement('p'); p.className='quiet'; p.textContent=text; return p; }
+function saveGame(){ store.set('game',game); }
+function drawGame(){
+  const opp=game.turn==='opp'; $('turnBox').classList.toggle('opp',opp); $('turnWho').textContent=opp?"Opponent's turn":'Your turn'; $('phaseName').textContent=PH[game.phase];
+  const ph=$('phases'); ph.textContent=''; PH.forEach((n,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=n; b.className=i===game.phase?'on':''; b.onclick=()=>setPhase(i,game.turn); ph.append(b); });
+  $('nextPhase').textContent=game.phase===PH.length-1?'Next: '+(opp?'Your turn':"Opponent's turn"):'Next: '+PH[game.phase+1];
+  const al=$('alerts'); al.textContent=''; const items=phaseItems(game); items.forEach(it=>al.append(alertEl(it)));
+  if(!items.length) al.append(quiet(game.mine.length+game.theirs.length?'Nothing on the field triggers in this phase.':'Add cards to the fields below and I will call out their effects in each phase.'));
+  [['mine','Find a card above, then tap "+ My field".'],['theirs','When your opponent plays a card, find it above and tap "+ Opponent\'s field".']].forEach(([side,empty])=>{ const box=$(side); box.textContent=''; game[side].forEach((e,i)=>box.append(chipEl(e,side,i))); if(!game[side].length) box.append(quiet(empty)); });
+  const w=$('watch'); w.textContent=''; const ws=watchItems(game); ws.forEach(it=>w.append(alertEl(it))); if(!ws.length) w.append(quiet('Effects that trigger when something happens will be listed here.'));
+}
+function setPhase(i,turn,quietly){ game.phase=i; game.turn=turn; saveGame(); drawGame();
+  if(quietly||!$('announce').checked) return; const who=turn==='opp'?"Opponent's ":'Your ';
+  sayList([who+PHSAY[i]+'.'].concat(phaseItems(game).map(sayItem))); }
+$('nextPhase').onclick=()=>{ if(game.phase===PH.length-1) setPhase(0,game.turn==='me'?'opp':'me'); else setPhase(game.phase+1,game.turn); };
+$('switchTurn').onclick=()=>setPhase(0,game.turn==='me'?'opp':'me');
+$('newGame').onclick=()=>{ if($('newGame').dataset.sure){ game={mine:[],theirs:[],turn:'me',phase:0}; saveGame(); drawGame(); stopSpeaking(); delete $('newGame').dataset.sure; $('newGame').textContent='New game (clear both fields)'; }
+  else { $('newGame').dataset.sure='1'; $('newGame').textContent='Tap again to clear both fields'; setTimeout(()=>{ delete $('newGame').dataset.sure; $('newGame').textContent='New game (clear both fields)'; },4000); } };
+function addField(side,card){ game[side].push({card:trim(card)}); saveGame(); drawGame(); status('Added '+card.name+(side==='mine'?' to your field.':" to your opponent's field.")); }
+function addDeck(card){ if(deck.some(d=>d.card.name===card.name)) return false; deck.push({card:trim(card)}); deck.sort((a,b)=>a.card.name.localeCompare(b.card.name)); store.set('deck',deck); drawDeck(); return true; }
+function drawDeck(){ $('deckCount').textContent=deck.length?'('+deck.length+')':'';
+  const list=$('deckList'); list.textContent=''; deck.forEach((d,i)=>{ const r=document.createElement('div'); r.className='drow';
+    const n=document.createElement('button'); n.type='button'; n.className='nm'; n.textContent=d.card.name; n.onclick=()=>{ showCard(d.card,true); scrollTo({top:0,behavior:'smooth'}); };
+    const f=document.createElement('button'); f.type='button'; f.className='mini'; f.textContent='+ Field'; f.onclick=()=>addField('mine',d.card);
+    const x=document.createElement('button'); x.type='button'; x.className='mini'; x.textContent='Remove'; x.onclick=()=>{ deck.splice(i,1); store.set('deck',deck); drawDeck(); };
+    r.append(n,f,x); list.append(r); });
+  if(!deck.length) list.append(quiet('No cards yet. Scan them in with the button above, or find a card at the top and tap "+ My deck".'));
+  const pick=$('deckPick'); pick.textContent=''; deck.forEach(d=>{ const c=document.createElement('span'); c.className='chip'; const b=document.createElement('button'); b.type='button'; b.textContent='+ '+d.card.name; b.onclick=()=>addField('mine',d.card); c.append(b); pick.append(c); });
+  if(!deck.length) pick.append(quiet('Your deck is empty. Open the "My deck" tab to load it.')); }
+$('toMine').onclick=()=>{ if(current) addField('mine',current); };
+$('toTheirs').onclick=()=>{ if(current) addField('theirs',current); };
+$('toDeck').onclick=()=>{ if(current) status(addDeck(current)?'Saved '+current.name+' to your deck.':current.name+' is already in your deck.'); };
+$('deckScan').onclick=()=>openScan('deck');
+$('deckClear').onclick=()=>{ if($('deckClear').dataset.sure){ deck=[]; store.set('deck',deck); drawDeck(); delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; }
+  else { $('deckClear').dataset.sure='1'; $('deckClear').textContent='Tap again to clear your deck'; setTimeout(()=>{ delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; },4000); } };
+function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); }
+$('tabGame').onclick=()=>tab('game'); $('tabDeck').onclick=()=>tab('deck');
+drawGame(); drawDeck();
 
 drawRecent();
-window.CC={sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup};
+window.CC={sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,get game(){return game},get deck(){return deck}};
 })();
 </script>
 </body>
