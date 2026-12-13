@@ -446,7 +446,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 
   <details id="settings">
     <summary>Voice and reading options</summary>
-    <div class="opt"><button type="button" class="plain" id="deepBtn" style="flex:1 1 100%">Use a deep voice</button></div>
+    <div class="opt"><button type="button" class="plain" id="deepBtn" style="flex:1 1 45%">Deep man's voice</button><button type="button" class="plain" id="smoothBtn" style="flex:1 1 45%">Smooth woman's voice</button></div>
     <div class="opt"><label for="voice">Voice</label><select id="voice"></select></div>
     <div class="opt"><label for="pitch">Pitch <span style="color:var(--muted);font-size:14px">(left is deeper)</span></label><input id="pitch" type="range" min="0.5" max="1.4" step="0.05" value="1"></div>
     <div class="opt"><button type="button" class="plain" id="tryVoice" style="flex:1 1 100%">Hear how it sounds</button></div>
@@ -624,11 +624,16 @@ document.addEventListener('click',e=>{ if(!e.target.closest('.field')) hideSugg(
 const synth=window.speechSynthesis; let queue=[], speaking=false, voices=[];
 // voices that usually sound like a man: Google's male Android voices, and common male voice names on other phones
 const DEEP=/\bmale\b|x-(iom|iol|tpd|iob|gbd|gbb|rjs)|david|guy|mark|james|daniel|fred|alex|aaron|arthur|tom\b|rishi|eddy|reed|ralph|gordon|lee\b/i, FEM=/female|woman|samantha|zira|aria|jenny|karen|moira|tessa|fiona|victoria|susan|serena|kate|sfg|tpc|tpf/i;
+const FEMV=/female|woman|samantha|zira|aria|jenny|karen|moira|tessa|fiona|victoria|susan|serena|kate|ava|allison|libby|sonia|x-(sfg|tpc|tpf|iog|gba|gbc|gbg)/i, MALEV=/\bmale\b|x-(iom|iol|tpd|iob|gbd|gbb|rjs)|david|guy|mark|james|daniel|fred|alex\b|aaron|arthur|rishi|eddy|reed|ralph|gordon/i;
+function smoothVoice(){ const ok=v=>FEMV.test(v.name)&&!/\bmale\b/i.test(v.name.replace(/female/i,'')); return voices.find(v=>ok(v)&&/en[-_]us/i.test(v.lang))||voices.find(ok)||voices.find(v=>!MALEV.test(v.name)&&/en[-_]us/i.test(v.lang)); }
 function deepVoice(){ return voices.find(v=>DEEP.test(v.name)&&!FEM.test(v.name)&&/en[-_]us/i.test(v.lang))||voices.find(v=>DEEP.test(v.name)&&!FEM.test(v.name)); }
 function sample(){ if(!synth) return; stopSpeaking(); sayList(['Shot Caller here. Lightning Bolt deals three damage to any target.']); }
 $('deepBtn').onclick=()=>{ const v=deepVoice(); if(v){ $('voice').value=v.name; store.set('voice',v.name); }
   $('pitch').value=v?0.85:0.7; store.set('pitch',$('pitch').value);
   toast(v?'Deep voice on: '+v.name+'.':'This phone has no man\'s voice, so I lowered the pitch instead.'); sample(); };
+$('smoothBtn').onclick=()=>{ const v=smoothVoice(); if(v){ $('voice').value=v.name; store.set('voice',v.name); }
+  $('pitch').value=0.92; $('rate').value=0.85; store.set('pitch','0.92'); store.set('rate','0.85');      // a touch lower and slower sounds warm and calm
+  toast(v?'Smooth voice on: '+v.name+'.':'Using a slower, softer setting with the phone voice.'); sample(); };
 $('tryVoice').onclick=sample;
 function loadVoices(){ if(!synth) return; voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)); const sel=$('voice'), keep=store.get('voice','');
   sel.textContent=''; const d=document.createElement('option'); d.value=''; d.textContent='Phone default'; sel.append(d);
