@@ -173,6 +173,22 @@ body.event .tabs{grid-template-columns:1fr}
 #inapp{background:#4a2030;border:2px solid var(--stop);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.4}
 #diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 12px;overflow-wrap:anywhere}
 
+/* quick phrases */
+#phrases{display:flex;flex-direction:column;gap:8px}
+.phead2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phead2 h2{margin:0}
+#phraseGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.phrase{position:relative;min-width:0;padding:13px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);font-weight:700;font-size:16px;line-height:1.2;text-align:center;overflow-wrap:anywhere;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .06s,box-shadow .06s}
+.phrase:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.phrase.said{border-color:var(--a1);background:color-mix(in srgb,var(--bg2) 75%,var(--a1))}
+.phrase .del{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:var(--stop);color:#fff;font-size:15px;line-height:26px;font-weight:800;display:none}
+#phrases.editing .phrase .del{display:block}
+#phrases.editing .phrase{animation:none;border-style:dashed}
+.addphrase{display:flex;gap:8px}
+.addphrase input{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);font-size:16px}
+.addphrase button{flex:none}
+#bigsay{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:color-mix(in srgb,var(--bg) 92%,transparent);font-family:var(--display);font-size:clamp(40px,13vw,88px);line-height:1.05;color:var(--a1);text-shadow:3px 3px 0 var(--a3);cursor:pointer}
+
 /* ---------- look and feel ---------- */
 html,body{background:var(--bg)}
 body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%);background-attachment:scroll}
@@ -321,6 +337,15 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 
   <div class="addrow" id="addRow" hidden></div>
 
+  <section id="phrases" aria-label="Quick phrases">
+    <div class="phead2"><h2>Quick phrases</h2><button class="plain" id="phraseEdit" type="button">Edit</button></div>
+    <div id="phraseGrid"></div>
+    <div class="addphrase" id="phraseAdd" hidden>
+      <input id="phraseNew" type="text" maxlength="60" placeholder="Add your own phrase" aria-label="New phrase" autocomplete="off">
+      <button class="plain" id="phraseSave" type="button">Add</button>
+    </div>
+  </section>
+
   <section id="recentWrap" hidden>
     <h2>Recent cards</h2>
     <div id="recent"></div>
@@ -415,6 +440,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 </div>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="bigsay" role="status" aria-live="assertive" hidden></div>
 
 <div class="over" id="imgview" hidden><img id="img" alt=""></div>
 
@@ -934,6 +960,26 @@ $('photoPick').onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target
 $('photoClear').onclick=()=>{ try{ localStorage.removeItem('cc.photo'); }catch(e){} applyPhoto(); };
 applyTheme(); applyPhoto();
 
+/* ---------- quick phrases: one tap says it out loud ---------- */
+const PHRASES=['I pass','In response','No blocks','Go to combat','Attacking','Blocking','End of turn','Your turn','Hold on, let me think','Can I see that card?','Ok, it resolves','Good game'];
+function phraseList(){ const v=store.get('phrases',null); return Array.isArray(v)&&v.length?v:PHRASES.slice(); }
+let bigT=0;
+function sayPhrase(text,btn){ sayList([text]); buzz(20);
+  const b=$('bigsay'); b.textContent=text; b.hidden=false; clearTimeout(bigT); bigT=setTimeout(()=>{ b.hidden=true; },1800);
+  if(btn){ btn.classList.add('said'); setTimeout(()=>btn.classList.remove('said'),900); } }
+$('bigsay').onclick=()=>{ $('bigsay').hidden=true; };
+function drawPhrases(){ const g=$('phraseGrid'), list=phraseList(), editing=$('phrases').classList.contains('editing'); g.textContent='';
+  list.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='phrase'; b.textContent=t;
+    const d=document.createElement('span'); d.className='del'; d.textContent='×'; d.setAttribute('aria-label','Remove '+t); b.append(d);
+    b.onclick=e=>{ if($('phrases').classList.contains('editing')){ const l=phraseList(); l.splice(i,1); store.set('phrases',l.length?l:[]); if(!l.length) store.set('phrases',['I pass']); drawPhrases(); return; } sayPhrase(t,b); };
+    g.append(b); }); }
+$('phraseEdit').onclick=()=>{ const on=$('phrases').classList.toggle('editing'); $('phraseEdit').textContent=on?'Done':'Edit'; $('phraseAdd').hidden=!on; drawPhrases(); if(on) $('phraseNew').focus(); };
+function addPhrase(){ const v=$('phraseNew').value.replace(/\s+/g,' ').trim(); if(!v) return; const l=phraseList(); if(!l.includes(v)) l.push(v); store.set('phrases',l); $('phraseNew').value=''; drawPhrases(); toast('Added "'+v+'".'); }
+$('phraseSave').onclick=addPhrase; $('phraseNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addPhrase(); } });
+const resetBtn=document.createElement('button'); resetBtn.type='button'; resetBtn.className='plain'; resetBtn.textContent='Reset to the starting phrases'; resetBtn.onclick=()=>{ store.set('phrases',null); drawPhrases(); toast('Phrases reset.'); }; $('phraseAdd').after(resetBtn); resetBtn.hidden=true;
+$('phraseEdit').addEventListener('click',()=>{ resetBtn.hidden=!$('phrases').classList.contains('editing'); });
+drawPhrases();
+
 /* ---------- in-app browser notice and phone check ---------- */
 const UA=navigator.userAgent, inApp=/; wv\)|\bwv\b|FBAN|FBAV|Instagram|Line\/|GSA\//.test(UA);
 if(inApp) $('inapp').hidden=false;
@@ -957,7 +1003,7 @@ $('event').onchange=()=>{ store.set('event',$('event').checked); applyEvent(); }
 applyEvent();
 
 drawRecent();
-window.CC={nameFromText,loadCatalog,look,readLines,variant,vote,nameIn,phon,bestBySound,resolveSpoken,binarize,readFrame2,closeTo,getWorker,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
+window.CC={sayPhrase,phraseList,nameFromText,loadCatalog,look,readLines,variant,vote,nameIn,phon,bestBySound,resolveSpoken,binarize,readFrame2,closeTo,getWorker,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
 })();
 </script>
 </body>
