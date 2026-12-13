@@ -585,14 +585,14 @@ $('mic').onclick=()=>{
   rec.onstart=()=>{ $('mic').classList.add('live'); $('micLabel').textContent='Listening…'; tell('Say the card name.'); };
   rec.onresult=async e=>{ got=true; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean);
     for(const a of alts){ $('q').value=a; if(await lookup(a,true)) return; if(!$('sugg').hidden) return; } };
-  rec.onerror=e=>{ got=true; tell(e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is blocked. Allow it in your browser settings, or type the name.':e.error==='no-speech'?'I did not hear anything. Tap the button and try again.':'Listening did not work this time. Try again or type the name.',true); };
+  rec.onerror=e=>{ got=true; lastVoiceError=e.error; tell(e.error==='not-allowed'?'The microphone is blocked for Chrome or for this page. In your phone Settings, open Apps, Chrome, Permissions, and allow the Microphone.':e.error==='service-not-allowed'?'Your phone\'s voice service is off or blocked. In your phone Settings, open Apps, Google, Permissions, and allow the Microphone.':e.error==='audio-capture'?'No microphone could be used. Check that another app is not using it.':e.error==='network'?'Voice needs an internet connection. Check your signal and try again.':e.error==='no-speech'?'I did not hear anything. Tap the button and try again.':'Listening did not work this time. Try again or type the name.',true); };
   rec.onend=()=>{ $('mic').classList.remove('live'); $('micLabel').textContent='Say the name'; rec=null; if(!got) tell('I did not hear anything. Tap the button and try again.',true); };
   try{ rec.start(); }catch(e){ rec=null; tell('Listening did not start. Try again.',true); return; }
   const mine=rec; setTimeout(()=>{ if(rec===mine&&!$('mic').classList.contains('live')&&!got){ try{ mine.abort(); }catch(e){} tell('Voice did not start in this browser. Open this page in Chrome, then try again.',true); } },2500);
 };
 
 /* ---------- scanning the card ---------- */
-let stream=null, worker=null, workerP=null, scanDest=null;
+let stream=null, worker=null, workerP=null, scanDest=null; let lastVoiceError='none yet';
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.append(s); }); }
 function getWorker(){ if(workerP) return workerP;
   workerP=(async()=>{ if(!window.Tesseract) await loadScript('vendor/tesseract.min.js');
@@ -843,6 +843,7 @@ $('diagBtn').onclick=async()=>{ const out=[], add=(k,v)=>out.push(k+': '+v), per
   add('Voice input',SR?'supported':'NOT supported'); add('Read aloud',synth?'supported ('+synth.getVoices().length+' voices)':'NOT supported');
   add('Camera access',navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'supported':'NOT supported');
   add('Camera permission',await perm('camera')); add('Microphone permission',await perm('microphone'));
+  add('Last voice error',lastVoiceError);
   try{ const d=await navigator.mediaDevices.enumerateDevices(); add('Cameras found',d.filter(x=>x.kind==='videoinput').length); add('Microphones found',d.filter(x=>x.kind==='audioinput').length); }catch(e){ add('Devices','could not list'); }
   add('Details',UA); const el=$('diag'); el.textContent=out.join('\n'); el.hidden=false; };
 
