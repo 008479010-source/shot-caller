@@ -603,14 +603,14 @@ function getWorker(){ if(workerP) return workerP;
   workerP=(async()=>{ if(!window.Tesseract) await loadScript('vendor/tesseract.min.js');
     const base=new URL('vendor/',location.href).href;
     const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',gzip:true,workerBlobURL:false});
-    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',-. "});
+    await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',-. "});
     worker=w; return w; })().catch(e=>{ workerP=null; throw e; });
   return workerP; }
 function cropTitle(video){     // the part of the camera picture inside the guide box, enlarged and sharpened
   const vr=video.getBoundingClientRect(), gr=$('guide').getBoundingClientRect(), vw=video.videoWidth, vh=video.videoHeight;
   const scale=Math.max(vr.width/vw,vr.height/vh), ox=(vw*scale-vr.width)/2, oy=(vh*scale-vr.height)/2;
   const sx=(gr.left-vr.left+ox)/scale, sy=(gr.top-vr.top+oy)/scale, sw=gr.width/scale, sh=gr.height/scale;
-  const c=document.createElement('canvas'); const k=Math.max(1,Math.min(3,1400/sw)); c.width=Math.round(sw*k); c.height=Math.round(sh*k);
+  const c=document.createElement('canvas'); const k=Math.max(1,Math.min(5,1400/sw)); c.width=Math.round(sw*k); c.height=Math.round(sh*k);
   const x=c.getContext('2d'); x.filter='grayscale(1) contrast(1.6)'; x.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
 function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' ').replace(/\s+/g,' ').trim();
   const w=t.split(' '); while(w.length>1&&w[w.length-1].length<=2&&!/^(of|to|in|at|on|it|us|me|go|up|ox)$/i.test(w[w.length-1])) w.pop();
@@ -636,7 +636,7 @@ async function openScan(dest){
   try{ await startCam(camId); }
   catch(e){ if(!camId){ camFail(e); return; } camId=null; store.set('camId',null); try{ await startCam(null); }catch(e2){ camFail(e2); return; } }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
-  $('scanTip').textContent=AIM; seen=new Set(); lastAdded=''; manual=false; $('snap').disabled=false;
+  $('scanTip').textContent=AIM; seen=new Set(); votes=[]; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
   autoScan();
 }
 async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
@@ -661,25 +661,61 @@ function binarize(c){               // pure black and white, dark letters on a l
   let dark=0; for(let k=0;k<d.length;k+=4) if(d[k]<=thr) dark++; const flip=dark>n/2;
   for(let k=0;k<d.length;k+=4){ const on=(d[k]<=thr)!==flip; d[k]=d[k+1]=d[k+2]=on?0:255; d[k+3]=255; }
   const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').putImageData(im,0,0); return o; }
-let autoOn=false, manual=false, seen=new Set(), lastAdded='', lastLookup=0;
-async function look(v,bw){ let c=cropTitle(v); if(bw) c=binarize(c); return readFrame2(c); }
-async function cardFor(r,again){     // a reading -> the card it names, or null
-  if(r.name.length<3||r.conf<50) return null; const key=norm(r.name); if(!again&&seen.has(key)) return null; seen.add(key);
-  const wait=450-(Date.now()-lastLookup); if(wait>0) await sleep(wait); lastLookup=Date.now();
-  const card=await fetchCard(r.name); return card&&closeTo(r.name,card.name)?card:null; }
-function gotCard(card){ buzz(30);
+let autoOn=false, manual=false, seen=new Set(), lastAdded='', lastLookup=0; const cardCache=new Map();
+function nameFromText(text){        // a line the camera read -> the real card name inside it, using the list of every card name
+  if(!catNorm) return null; const all=text.replace(/[^A-Za-z' ,\-]/g,' ').split(/\s+/).filter(Boolean);
+  const variants=[all.filter(t=>norm(t).length>1),all].filter(v=>v.length);
+  for(const toks of variants){ const total=norm(toks.join('')).length, wins=[];
+    for(let a=0;a<toks.length;a++) for(let b=a;b<toks.length;b++){ const k=norm(toks.slice(a,b+1).join('')); if(k.length>=4) wins.push(k); }
+    wins.sort((x,y)=>y.length-x.length);
+    for(const k of wins){ if(k.length<total*0.6) break; if(catNorm.has(k)) return catNorm.get(k); } }
+  for(const toks of variants){ const t=toks.slice(); while(t.length>1&&norm(t[0]).length<=2) t.shift(); while(t.length>1&&norm(t[t.length-1]).length<=2) t.pop();
+    const k=norm(t.join('')); if(k.length<5) continue; const allow=Math.max(1,Math.floor(k.length*0.2)); let best=null, bd=99, tie=false;
+    for(let L=k.length-2;L<=k.length+2;L++) for(const c of (catLen[L]||[])){ const d=lev(k,c); if(d<bd){ bd=d; best=c; tie=false; } else if(d===bd&&c!==best) tie=true; }
+    if(best&&bd<=allow&&!tie) return catNorm.get(best); }
+  return null; }
+async function readLines(c){        // every line of text in a picture, biggest lettering first
+  const w=await getWorker(), r=await w.recognize(c,{},{blocks:true}), lines=[];
+  (r.data.blocks||[]).forEach(bl=>(bl.paragraphs||[]).forEach(pg=>(pg.lines||[]).forEach(l=>{ const t=(l.text||'').trim(); if(norm(t).length>=4) lines.push({text:t,conf:l.confidence||0,h:l.bbox?l.bbox.y1-l.bbox.y0:0}); })));
+  if(!lines.length&&r.data.text&&norm(r.data.text).length>=4) lines.push({text:r.data.text.trim(),conf:r.data.confidence||0,h:0});
+  return lines.sort((a,b)=>b.h-a.h).slice(0,5); }
+/* The box is read several different ways in turn: the whole box and a set of horizontal bands, each as-is and in pure black and white.
+   On real card photos each framing was readable by at least one of these, so cycling through them finds the name however the phone is held. */
+const WAYS=[[0,1,0],[0,1,1],[.25,.75,0],[.25,.75,1],[0,.5,0],[0,.5,1],[.5,1,0],[.5,1,1],[.12,.62,0],[.12,.62,1],[.38,.88,0],[.38,.88,1],[.2,.8,0],[.2,.8,1]];
+function variant(c,i){ const [f0,f1,bw]=WAYS[i%WAYS.length]; let o=c;
+  if(f0!==0||f1!==1){ o=document.createElement('canvas'); o.width=c.width; o.height=Math.max(8,Math.round(c.height*(f1-f0))); o.getContext('2d').drawImage(c,0,c.height*f0,c.width,o.height,0,0,o.width,o.height); }
+  return bw?binarize(o):o; }
+async function look(v,i){ return readLines(variant(cropTitle(v),i)); }
+function nameIn(lines){ for(const l of lines){ const n=nameFromText(l.text); if(n) return n; } return null; }
+let votes=[];
+function vote(name){               // accept a name only when two readings agree, and no longer name containing it was also read (so "Fury" cannot beat "Smaug's Fury")
+  votes.push(name); if(votes.length>10) votes.shift(); const k=norm(name);
+  const need=/\s/.test(name.trim())?2:3;      // a one-word name could be a piece of a longer one, so it needs a third reading
+  return votes.filter(x=>x===name).length>=need&&!votes.some(x=>x!==name&&norm(x).includes(k)); }
+async function getCard(name){ if(cardCache.has(name)) return cardCache.get(name); const c=await exactCard(name); if(c) cardCache.set(name,c); return c; }
+async function slowCardFor(lines,again){   // used only when the list of card names could not be loaded: ask the database, strictly
+  for(const l of lines){ const nm=cleanOCR(l.text); if(nm.length<3||l.conf<50) continue; const key=norm(nm); if(!again&&seen.has(key)) continue; seen.add(key);
+    const wait=450-(Date.now()-lastLookup); if(wait>0) await sleep(wait); lastLookup=Date.now(); const card=await fetchCard(nm); if(card&&closeTo(nm,card.name)) return card; }
+  return null; }
+function gotCard(card){ buzz(30); votes=[];
   if(scanDest==='deck'){ if(card.name!==lastAdded){ lastAdded=card.name; const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
   closeScan(); $('q').value=card.name; showCard(card,true); }
 async function autoScan(){          // keeps reading on its own until it sees a real card
   if(autoOn) return; autoOn=true; const v=$('video'); let n=0;
   try{ await getWorker(); }catch(e){ if(!$('scan').hidden) $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; autoOn=false; return; }
   while(!$('scan').hidden){
-    if(v.videoWidth&&!manual){ try{ const card=await cardFor(await look(v,n++%2===1)); if($('scan').hidden) break; if(card&&!manual){ gotCard(card); if(scanDest!=='deck') break; } }catch(e){ await sleep(800); } }
-    await sleep(200); }
+    if(v.videoWidth&&!manual){ try{ const lines=await look(v,n++); if($('scan').hidden) break; let card=null;
+        if(catNorm){ const name=nameIn(lines); if(name&&!(scanDest==='deck'&&name===lastAdded)&&vote(name)) card=await getCard(name); }
+        else card=await slowCardFor(lines);
+        if(card&&!manual&&!$('scan').hidden){ gotCard(card); if(scanDest!=='deck') break; } }catch(e){ await sleep(800); } }
+    await sleep(120); }
   autoOn=false; }
-$('snap').onclick=async()=>{        // manual try: three careful looks, with a plain answer if it fails
-  const v=$('video'); if(!v.videoWidth||manual) return; manual=true; $('snap').disabled=true; $('scanTip').textContent='Reading the name…'; let best='', card=null, failed=false;
-  try{ for(let k=0;k<3&&!card;k++){ const r=await look(v,k===1); if(r.name.length>=3&&r.conf>=45&&!best) best=r.name; card=await cardFor(r,true); if(!card&&k<2){ $('scanTip').textContent='Still reading. Hold the card steady…'; await sleep(300); } } }
+$('snap').onclick=async()=>{        // manual try: one full round of all eight readings, with a plain answer if it fails
+  const v=$('video'); if(!v.videoWidth||manual) return; manual=true; $('snap').disabled=true; $('scanTip').textContent='Reading the name…'; let best='', card=null, failed=false; const read=[];
+  try{ await loadCatalog(); votes=[];
+    for(let k=0;k<WAYS.length&&!card;k++){ const lines=await look(v,k); if(lines.length&&!best) best=cleanOCR(lines[0].text);
+      if(catNorm){ const name=nameIn(lines); if(name){ read.push(name); if(vote(name)) card=await getCard(name); } } else card=await slowCardFor(lines,true); }
+    if(!card&&read.length){ const longest=read.sort((a,b)=>norm(b).length-norm(a).length)[0]; card=await getCard(longest); } }
   catch(e){ failed=true; }
   manual=false; $('snap').disabled=false; if($('scan').hidden) return;
   if(card){ gotCard(card); return; }
@@ -700,9 +736,9 @@ const soundKey=n=>phon(n.split(' // ')[0]);
 function bestBySound(alts,list){ const keys=alts.map(phon).filter(k=>k.length>=2), out=[];
   for(const it of list){ let sc=0; for(const k of keys){ const L=Math.max(k.length,it.k.length); if(Math.abs(k.length-it.k.length)>L*0.4) continue; const v=1-lev(k,it.k)/L; if(v>sc) sc=v; } if(sc>=0.6) out.push({n:it.n,sc}); }
   return out.sort((a,b)=>b.sc-a.sc).slice(0,5); }
-let catalog=null, catalogP=null;
+let catalog=null, catalogP=null, catNorm=null, catLen=null;
 function loadCatalog(){ if(catalogP) return catalogP;      // every card name, fetched once, so odd names can be matched by sound
-  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); return catalog; }).catch(()=>{ catalogP=null; return null; });
+  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); catNorm=new Map(); catLen={}; r.j.data.forEach(n=>n.split(' // ').forEach(part=>{ const k=norm(part); if(k.length>=3&&!catNorm.has(k)){ catNorm.set(k,n); (catLen[k.length]=catLen[k.length]||[]).push(k); } })); return catalog; }).catch(()=>{ catalogP=null; return null; });
   return catalogP; }
 async function exactCard(name){ const mine=deck.find(d=>d.card.name===name); if(mine) return mine.card; const r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(name)); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
 async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices} | null
@@ -917,7 +953,7 @@ $('event').onchange=()=>{ store.set('event',$('event').checked); applyEvent(); }
 applyEvent();
 
 drawRecent();
-window.CC={phon,bestBySound,resolveSpoken,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
+window.CC={nameFromText,loadCatalog,look,readLines,variant,vote,nameIn,phon,bestBySound,resolveSpoken,binarize,readFrame2,closeTo,getWorker,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
 })();
 </script>
 </body>
