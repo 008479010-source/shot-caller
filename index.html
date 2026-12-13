@@ -173,6 +173,8 @@ body.event .tabs{grid-template-columns:1fr}
 #inapp{background:#4a2030;border:2px solid var(--stop);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.4}
 #diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 12px;overflow-wrap:anywhere}
 
+.addways{display:flex;gap:8px;flex-wrap:wrap}
+.addways .sayadd{flex:1 1 150px;justify-content:center}
 /* quick phrases */
 #phrases{display:flex;flex-direction:column;gap:8px}
 .phead2{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -656,9 +658,9 @@ async function startCam(deviceId){ if(stream){ stream.getTracks().forEach(t=>t.s
   clearTimeout(camCheck); camCheck=setTimeout(()=>{ if($('scan').hidden) return; if(!v.videoWidth||isBlack(v)) $('scanTip').textContent='The camera is on but the picture is black. Tap "Switch camera". If that does not help, open this page in Chrome.'; },2800); }
 function camFail(e){ closeScan(); tell(e&&e.name==='NotAllowedError'?'The camera is blocked for this page. Allow the camera in your browser settings, or type the name.':e&&e.name==='NotFoundError'?'No camera was found on this device. Type or say the card name.':'The camera could not start. Type or say the card name.',true); }
 async function openScan(dest){
-  scanDest=dest||null; stopSpeaking();
+  scanDest=(dest===undefined||dest===null)?null:dest; stopSpeaking();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ tell('This browser cannot use the camera. Open this page in Chrome, or type the card name.',true); return; }
-  $('scan').hidden=false; $('scanTip').textContent='Starting the camera…'; $('scanClose').textContent=scanDest?'Done':'Cancel'; $('snap').textContent='Try now';
+  $('scan').hidden=false; $('scanTip').textContent='Starting the camera…'; $('scanClose').textContent=scanDest!==null?'Done':'Cancel'; $('snap').textContent='Try now';
   try{ await startCam(camId); }
   catch(e){ if(!camId){ camFail(e); return; } camId=null; store.set('camId',null); try{ await startCam(null); }catch(e2){ camFail(e2); return; } }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
@@ -729,15 +731,16 @@ async function slowCardFor(lines,again){   // used only when the list of card na
   return null; }
 function gotCard(card){ buzz(30); votes=[]; scanUp=null;
   if(scanDest==='deck'){ if(card.name!==lastAdded){ lastAdded=card.name; const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
+  if(typeof scanDest==='number'){ if(card.name!==lastAdded){ lastAdded=card.name; addField(scanDest,card); $('scanTip').textContent='Added '+card.name+' to '+(scanDest===0?'your field':poss(pname(scanDest))+' field')+'. Show the next card, or tap Done.'; } return; }
   closeScan(); $('q').value=card.name; showCard(card,true); }
 async function autoScan(){          // keeps reading on its own until it sees a real card
   if(autoOn) return; autoOn=true; const v=$('video'); let n=0;
   try{ await getWorker(); }catch(e){ if(!$('scan').hidden) $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; autoOn=false; return; }
   while(!$('scan').hidden){
     if(v.videoWidth&&!manual){ try{ const lines=await look(v,n++); if($('scan').hidden) break; let card=null;
-        if(catNorm){ const name=nameIn(lines); if(name&&scanUp===null) scanUp=lastUp; if(name&&!(scanDest==='deck'&&name===lastAdded)&&vote(name)) card=await getCard(name); }
+        if(catNorm){ const name=nameIn(lines); if(name&&scanUp===null) scanUp=lastUp; if(name&&!(scanDest!==null&&name===lastAdded)&&vote(name)) card=await getCard(name); }
         else card=await slowCardFor(lines);
-        if(card&&!manual&&!$('scan').hidden){ gotCard(card); if(scanDest!=='deck') break; } }catch(e){ await sleep(800); } }
+        if(card&&!manual&&!$('scan').hidden){ gotCard(card); if(scanDest===null) break; } }catch(e){ await sleep(800); } }
     await sleep(120); }
   autoOn=false; }
 $('snap').onclick=async()=>{        // manual try: one full round of all eight readings, with a plain answer if it fails
@@ -785,6 +788,7 @@ async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices
 /* ---------- deck and game (2 to 4 players) ---------- */
 const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End step'], PHKEY=['untap','upkeep','draw','main1','combat','main2','end'];
 const PHSAY=['untap step','upkeep','draw step','first main phase','combat','second main phase','end step'];
+const CAMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function freshGame(n){ const players=[{name:'You',cards:[]}]; for(let i=1;i<n;i++) players.push({name:n===2?'Opponent':'Opponent '+i,cards:[]}); return {players,turn:0,phase:0}; }
 function loadGame(){ const g=store.get('game',null); if(!g) return freshGame(2);
@@ -857,9 +861,11 @@ function drawFields(){
       inp.onchange=()=>{ if(!inp.value.trim()){ pl.name=game.players.length===2?'Opponent':'Opponent '+pi; inp.value=pl.name; saveGame(); drawTop(); } }; head.append(inp); }
     if(pi===game.turn){ const bd=document.createElement('span'); bd.className='badge'; bd.textContent='Turn'; head.append(bd); }
     const chips=document.createElement('div'); chips.className='chips'; pl.cards.forEach((e,i)=>chips.append(chipEl(e,pi,i)));
-    if(!pl.cards.length) chips.append(quiet(pi===0?'Say a card, or find it at the top and tap "+ My field".':'When this player plays a card, say it or find it at the top.'));
-    const say=document.createElement('button'); say.type='button'; say.className='plain sayadd'; say.dataset.p=pi; say.innerHTML=MIC+'<span>Say a card to add it</span>'; say.onclick=()=>listenAdd(pi,say,false);
-    box.append(head,chips,say);
+    if(!pl.cards.length) chips.append(quiet(pi===0?'Say or scan a card, or find it at the top and tap "+ My field".':'When this player plays a card, say it, scan it, or find it at the top.'));
+    const say=document.createElement('button'); say.type='button'; say.className='plain sayadd'; say.dataset.p=pi; say.innerHTML=MIC+'<span>Say a card</span>'; say.onclick=()=>listenAdd(pi,say,false);
+    const scan=document.createElement('button'); scan.type='button'; scan.className='plain sayadd'; scan.dataset.scan=pi; scan.innerHTML=CAMI+'<span>Scan a card</span>'; scan.onclick=()=>openScan(pi);
+    const row=document.createElement('div'); row.className='addways'; row.append(say,scan);
+    box.append(head,chips,row);
     if(pi===0){ const d=document.createElement('details'); d.id='fromDeck'; d.open=!!drawGame.deckOpen; d.ontoggle=()=>{ drawGame.deckOpen=d.open; }; const sm=document.createElement('summary'); sm.textContent='Add from my deck'; const pick=document.createElement('div'); pick.className='chips'; pick.id='deckPick'; pick.style.paddingBottom='12px'; d.append(sm,pick); box.append(d); }
     fields.append(box); });
   drawDeckPick();
