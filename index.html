@@ -431,7 +431,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
   <div id="guide"></div>
   <div class="bar">
     <button class="big ghost" id="scanClose" type="button">Cancel</button>
-    <button class="big ghost" id="camSwitch" type="button">Switch camera</button>
+    <button class="big ghost" id="camSwitch" type="button" hidden>Switch camera</button>
     <button class="big" id="snap" type="button">Read this card</button>
   </div>
 </div>
@@ -644,7 +644,7 @@ function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' 
   const w=t.split(' '); while(w.length>1&&w[w.length-1].length<=2&&!/^(of|to|in|at|on|it|us|me|go|up|ox)$/i.test(w[w.length-1])) w.pop();
   while(w.length>1&&w[0].length<=1&&!/^[AI]$/.test(w[0])) w.shift(); return w.join(' '); }
 async function readFrame(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return cleanOCR(r.data.text); }
-let camId=store.get('camId',null), camCheck=0;
+let camId=null, camCheck=0; store.set('camId',null);
 const AIM="Hold the card's name inside the box, either way up. It reads on its own.";
 function isBlack(v){ try{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); x.drawImage(v,0,0,32,32); const d=x.getImageData(0,0,32,32).data; let t=0; for(let i=0;i<d.length;i+=4) t+=d[i]+d[i+1]+d[i+2]; return t/(32*32*3)<7; }catch(e){ return false; } }
 async function startCam(deviceId){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
@@ -655,14 +655,14 @@ async function startCam(deviceId){ if(stream){ stream.getTracks().forEach(t=>t.s
     if(caps.zoom&&caps.zoom.max>=1.5) adv.zoom=Math.min(2,caps.zoom.max);
     if(Object.keys(adv).length) await tr.applyConstraints({advanced:[adv]}); }catch(e){}
   const v=$('video'); v.srcObject=stream; try{ await v.play(); }catch(e){}
-  clearTimeout(camCheck); camCheck=setTimeout(()=>{ if($('scan').hidden) return; if(!v.videoWidth||isBlack(v)) $('scanTip').textContent='The camera is on but the picture is black. Tap "Switch camera". If that does not help, open this page in Chrome.'; },2800); }
+  clearTimeout(camCheck); camCheck=setTimeout(()=>{ if($('scan').hidden) return; if(!v.videoWidth||isBlack(v)){ $('camSwitch').hidden=false; $('scanTip').textContent='The camera is on but the picture is black. Tap "Switch camera". If that does not help, open this page in Chrome.'; } },2800); }
 function camFail(e){ closeScan(); tell(e&&e.name==='NotAllowedError'?'The camera is blocked for this page. Allow the camera in your browser settings, or type the name.':e&&e.name==='NotFoundError'?'No camera was found on this device. Type or say the card name.':'The camera could not start. Type or say the card name.',true); }
 async function openScan(dest){
   scanDest=(dest===undefined||dest===null)?null:dest; stopSpeaking();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ tell('This browser cannot use the camera. Open this page in Chrome, or type the card name.',true); return; }
   $('scan').hidden=false; $('scanTip').textContent='Starting the camera…'; $('scanClose').textContent=scanDest!==null?'Done':'Cancel'; $('snap').textContent='Try now';
-  try{ await startCam(camId); }
-  catch(e){ if(!camId){ camFail(e); return; } camId=null; store.set('camId',null); try{ await startCam(null); }catch(e2){ camFail(e2); return; } }
+  $('camSwitch').hidden=true; camId=null;
+  try{ await startCam(null); }catch(e){ camFail(e); return; }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
   $('scanTip').textContent=AIM; seen=new Set(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
   autoScan();
@@ -670,7 +670,7 @@ async function openScan(dest){
 async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
     if(devs.length<2){ $('scanTip').textContent='This device has only one camera.'; return; }
     const cur=stream&&stream.getVideoTracks()[0]&&stream.getVideoTracks()[0].getSettings().deviceId, nx=devs[(devs.findIndex(d=>d.deviceId===cur)+1)%devs.length];
-    $('scanTip').textContent='Switching camera…'; await startCam(nx.deviceId); camId=nx.deviceId; store.set('camId',camId); seen=new Set(); $('scanTip').textContent=AIM; }
+    $('scanTip').textContent='Switching camera…'; await startCam(nx.deviceId); camId=nx.deviceId; seen=new Set(); $('scanTip').textContent=AIM; }
   catch(e){ $('scanTip').textContent='Could not switch cameras. Cancel and try again.'; } }
 function closeScan(){ clearTimeout(camCheck); $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
 $('cam').onclick=()=>openScan(null); $('scanClose').onclick=closeScan; $('camSwitch').onclick=switchCam;
@@ -892,7 +892,8 @@ function drawTop(){
 }
 function drawFields(){
   const fields=$('fields'); fields.textContent='';
-  game.players.forEach((pl,pi)=>{ const box=document.createElement('div'); box.className='pfield'+(pi===game.turn?' turnnow':''); const head=document.createElement('div'); head.className='phead';
+  const n=game.players.length, order=game.players.map((_,i)=>(game.turn+i)%n);      // whoever's turn it is comes first, then the rest in turn order
+  order.forEach(pi=>{ const pl=game.players[pi]; const box=document.createElement('div'); box.className='pfield'+(pi===game.turn?' turnnow':''); const head=document.createElement('div'); head.className='phead';
     if(pi===0){ const h=document.createElement('h2'); h.textContent='Your field'; head.append(h); }
     else { const inp=document.createElement('input'); inp.className='pname'; inp.value=pl.name; inp.dataset.p=pi; inp.maxLength=18; inp.setAttribute('aria-label','Name of player '+(pi+1)); inp.autocomplete='off';
       inp.oninput=()=>{ pl.name=inp.value; saveGame(); drawTop(); };
