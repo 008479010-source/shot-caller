@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Card Caller</title>
+<meta name="description" content="Reads Magic: The Gathering card effects out loud. Type, say, or scan a card name.">
+<meta name="theme-color" content="#161b22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23161b22'/%3E%3Crect x='17' y='10' width='30' height='44' rx='4' fill='%23f1e7d0'/%3E%3Cpath d='M24 30h4l7-6v16l-7-6h-4z' fill='%23161b22'/%3E%3Cpath d='M38 26q4 6 0 12' stroke='%23161b22' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#161b22; --bg2:#1f2630; --line:#34404f; --ink:#eef1f4; --muted:#9aa7b5;
+  --paper:#f1e7d0; --paper-ink:#221a10; --paper-line:#cbb98f; --paper-muted:#6a5a3c;
+  --brass:#d9ae52; --brass-ink:#241a04; --go:#2f8f5b; --stop:#c2453d; --focus:#8fd0ff;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.45}
+body{min-height:100dvh;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+header h1{font-family:var(--serif);font-size:30px;margin:0;letter-spacing:.01em}
+header p{margin:2px 0 0;color:var(--muted);font-size:15px}
+
+/* find a card */
+.find{display:flex;flex-direction:column;gap:10px}
+.field{position:relative}
+#q{width:100%;padding:15px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);font-size:19px}
+#q::placeholder{color:var(--muted)}
+#q:focus{border-color:var(--brass);outline:none}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--bg2);border:1px solid var(--line);border-radius:12px;list-style:none;margin:0;padding:4px;z-index:5;max-height:300px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#sugg li{padding:11px 12px;border-radius:8px;cursor:pointer}
+#sugg li:hover,#sugg li.on{background:var(--line)}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.way{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);font-weight:600}
+.way svg{width:22px;height:22px;flex:none}
+.way.live{border-color:var(--stop);background:#3a2020}
+#status{min-height:24px;color:var(--muted);font-size:15px;margin:0}
+#status.bad{color:#ffb3ac}
+
+/* the card */
+#card{background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:16px 16px 14px;border:1px solid var(--paper-line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.face + .face{border-top:2px solid var(--paper-line);margin-top:14px;padding-top:14px}
+.top{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.name{font-family:var(--serif);font-size:25px;font-weight:700;margin:0;line-height:1.15}
+.cost{font-weight:700;font-size:15px;color:var(--paper-muted);white-space:nowrap}
+.type{font-size:15px;color:var(--paper-muted);margin:4px 0 10px;font-weight:600}
+.text{font-family:var(--serif);font-size:20px;line-height:1.45;margin:0}
+.text p{margin:0 0 9px}
+.text p:last-child{margin-bottom:0}
+.text i{color:var(--paper-muted)}
+.pt{margin:10px 0 0;font-weight:700;font-size:17px;text-align:right}
+.sym{display:inline-block;min-width:1.35em;padding:0 .25em;border-radius:999px;background:#d8cba6;border:1px solid var(--paper-line);font:700 .72em var(--sans);text-align:center;vertical-align:.12em;margin:0 1px}
+#art{display:block;margin:12px auto 0;background:none;border:0;padding:0;color:var(--paper-muted);font-size:14px;text-decoration:underline}
+
+.actions{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.big{padding:17px 12px;border-radius:14px;border:0;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.big svg{width:26px;height:26px;flex:none}
+#read{background:var(--brass);color:var(--brass-ink)}
+#read.playing{background:var(--stop);color:#fff}
+#show{background:var(--bg2);border:2px solid var(--line);font-size:17px}
+
+/* recent + settings */
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:6px 0 6px;font-weight:700}
+#recent{display:flex;flex-wrap:wrap;gap:8px}
+#recent button{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);font-size:15px}
+details{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+summary{padding:13px 0;font-weight:700;cursor:pointer}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.opt label{flex:1 1 160px;min-width:0}
+.opt select{flex:1 1 180px;min-width:0;max-width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.opt input[type=range]{flex:1 1 160px;accent-color:var(--brass)}
+.opt input[type=checkbox]{width:24px;height:24px;accent-color:var(--brass)}
+footer{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:6px}
+footer a{color:var(--muted)}
+
+/* overlays */
+.over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
+#scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+#guide{position:absolute;left:7%;right:7%;top:30%;height:11%;border:3px solid var(--brass);border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);pointer-events:none}
+#scanTip{position:absolute;left:0;right:0;top:calc(30% - 44px);text-align:center;font-weight:700;text-shadow:0 1px 4px #000;padding:0 16px}
+.bar{display:flex;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#0b0e12}
+.bar .big{flex:1}
+#snap{background:var(--brass);color:var(--brass-ink)}
+.ghost{background:var(--bg2);border:2px solid var(--line)!important;color:var(--ink);flex:0 0 34%!important;font-size:17px}
+#bigview{background:var(--paper);color:var(--paper-ink);padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px));overflow:auto}
+#bigview .name{font-size:clamp(30px,8vw,54px)}
+#bigview .type{font-size:clamp(17px,4.2vw,26px)}
+#bigview .text{font-size:clamp(25px,6.4vw,46px);line-height:1.35}
+#bigview .pt{font-size:clamp(24px,6vw,40px)}
+#bigbody{flex:1}
+#bigview .bar{position:sticky;bottom:0;background:var(--paper);padding-left:0;padding-right:0}
+#bigview .ghost{background:var(--paper-ink);color:var(--paper);border:0!important;flex:1!important}
+#imgview{align-items:center;justify-content:center;padding:16px}
+#imgview img{max-width:100%;max-height:100%;border-radius:14px}
+@media (prefers-reduced-motion:no-preference){ .way.live{animation:pulse 1.1s infinite} @keyframes pulse{50%{opacity:.65}} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Card Caller</h1>
+    <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
+  </header>
+
+  <section class="find" aria-label="Find a card">
+    <div class="field">
+      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a card name" aria-label="Card name" aria-controls="sugg">
+      <ul id="sugg" role="listbox" hidden></ul>
+    </div>
+    <div class="ways">
+      <button class="way" id="mic" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="micLabel">Say the name</span>
+      </button>
+      <button class="way" id="cam" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>Scan the card</span>
+      </button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="cardWrap" hidden>
+    <article id="card" aria-live="polite"></article>
+  </section>
+
+  <div class="actions" id="actions" hidden>
+    <button class="big" id="read" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span id="readLabel">Read aloud</span>
+    </button>
+    <button class="big" id="show" type="button">Show big</button>
+  </div>
+
+  <section id="recentWrap" hidden>
+    <h2>Recent cards</h2>
+    <div id="recent"></div>
+  </section>
+
+  <details id="settings">
+    <summary>Voice and reading options</summary>
+    <div class="opt"><label for="voice">Voice</label><select id="voice"></select></div>
+    <div class="opt"><label for="rate">Speed</label><input id="rate" type="range" min="0.6" max="1.4" step="0.05" value="0.95"></div>
+    <div class="opt"><label for="what">Read</label><select id="what"><option value="all">Name, cost, type and effect</option><option value="effect">Name and effect only</option></select></div>
+    <div class="opt"><label for="remind">Skip reminder text in brackets</label><input id="remind" type="checkbox"></div>
+    <div class="opt"><label for="auto">Read as soon as a card is found</label><input id="auto" type="checkbox" checked></div>
+    <div class="opt" style="color:var(--muted);font-size:14px">Loudness follows your phone's media volume. Turn it up before the game.</div>
+  </details>
+
+  <footer>
+    Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Card Caller is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.
+  </footer>
+</main>
+
+<div class="over" id="scan" hidden>
+  <video id="video" playsinline muted></video>
+  <div id="scanTip">Line up the card's name inside the box</div>
+  <div id="guide"></div>
+  <div class="bar">
+    <button class="big ghost" id="scanClose" type="button">Cancel</button>
+    <button class="big" id="snap" type="button">Read this card</button>
+  </div>
+</div>
+
+<div class="over" id="bigview" hidden>
+  <div id="bigbody"></div>
+  <div class="bar"><button class="big ghost" id="bigClose" type="button">Close</button></div>
+</div>
+
+<div class="over" id="imgview" hidden><img id="img" alt=""></div>
+
+<script>
+(()=>{
+'use strict';
+const API='https://api.scryfall.com';
+const $=id=>document.getElementById(id);
+const store={ get(k,d){ try{ const v=localStorage.getItem('cc.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('cc.'+k,JSON.stringify(v)); }catch(e){} } };
+
+/* ---------- turning card text into speech ---------- */
+const COLOR={W:'white',U:'blue',B:'black',R:'red',G:'green',C:'colorless',S:'snow'};
+function symWord(s){            // one symbol, without braces -> [words, isMana]
+  s=s.toUpperCase();
+  if(s==='T') return ['tap',false];
+  if(s==='Q') return ['untap',false];
+  if(s==='E') return ['energy',false];
+  if(s==='CHAOS') return ['chaos',false];
+  if(s==='PW') return ['planeswalker',false];
+  if(s==='TK') return ['ticket',false];
+  if(s==='X'||s==='Y'||s==='Z') return [s,true];
+  if(/^\d+$/.test(s)) return [s,true];
+  if(s==='½'||s==='HALF') return ['one half',true];
+  if(s==='∞') return ['infinite',true];
+  if(COLOR[s]) return [COLOR[s],true];
+  if(s.includes('/')){ const p=s.split('/'); const ph=p.includes('P'); const rest=p.filter(x=>x!=='P').map(x=>COLOR[x]||x);
+    return [(ph?'Phyrexian ':'')+rest.join(' or '),true]; }
+  return [s.toLowerCase(),false];
+}
+function sayRun(run){           // "{2}{G}{G}" -> "2, green, green mana"
+  const parts=[...run.matchAll(/\{([^}]+)\}/g)].map(m=>symWord(m[1]));
+  const words=parts.map(p=>p[0]).join(', ');
+  return parts.some(p=>p[1])?words+' mana':words;
+}
+function sayText(t,skipReminder){
+  if(!t) return '';
+  if(skipReminder) t=t.replace(/\s*\([^)]*\)/g,'');
+  return t
+    .replace(/(?:\{[^}]+\})+/g,m=>' '+sayRun(m)+' ')
+    .replace(/([+\-−]?(?:\d+|[XY*]))\/([+\-−]?(?:\d+|[XY*]))/g,(m,a,b)=>sayNum(a)+' '+sayNum(b))
+    .replace(/(^|\n)\s*([+\-−])(\d+|X)\s*:/g,(m,pre,sg,n)=>pre+(sg==='+'?'plus ':'minus ')+n+':')
+    .replace(/(^|\n)\s*0\s*:/g,'$1zero:')
+    .replace(/—/g,', ').replace(/•/g,'. ').replace(/[()]/g,', ')
+    .replace(/\n+/g,'. ').replace(/\s+([,.:;])/g,'$1').replace(/,\s*\./g,'.').replace(/\.(\s*[.,])+/g,'.').replace(/,(\s*,)+/g,',').replace(/:\s*\./g,':')
+    .replace(/\s{2,}/g,' ').trim();
+}
+function sayNum(n){ return n.replace(/^\+/,'plus ').replace(/^[\-−]/,'minus ').replace('*','star'); }
+function faces(card){ return (card.card_faces&&card.card_faces.length&&!card.oracle_text&&card.card_faces[0].oracle_text!==undefined)?card.card_faces:[card]; }
+function speakable(card,o){     // list of sentences to speak
+  o=o||{}; const out=[];
+  faces(card).forEach((f,i,all)=>{
+    out.push((all.length>1&&i>0?'Other side: ':'')+f.name+'.');
+    if(o.what!=='effect'){
+      if(f.mana_cost) out.push('Costs '+sayRun(f.mana_cost)+'.');
+      if(f.type_line) out.push(f.type_line.replace(/—/g,',').replace(/\s+,/g,',')+'.');
+    }
+    const body=sayText(f.oracle_text,o.skipReminder);
+    if(body) body.split(/(?<=[.!?])\s+/).forEach(s=>{ if(s.trim()) out.push(s.trim()); });
+    else out.push('No rules text.');
+    if(f.power!==undefined&&f.toughness!==undefined) out.push('Power '+sayNum(f.power)+', toughness '+sayNum(f.toughness)+'.');
+    if(f.loyalty) out.push('Starting loyalty '+f.loyalty+'.');
+    if(f.defense) out.push('Defense '+f.defense+'.');
+  });
+  return out;
+}
+
+/* ---------- showing a card ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const syms=s=>esc(s).replace(/\{([^}]+)\}/g,'<span class="sym">$1</span>');
+function cardHTML(card){
+  return faces(card).map(f=>{
+    const paras=(f.oracle_text||'').split('\n').filter(Boolean).map(p=>'<p>'+syms(p).replace(/\(([^)]*)\)/g,'<i>($1)</i>')+'</p>').join('');
+    return '<div class="face"><div class="top"><h3 class="name">'+esc(f.name)+'</h3>'+(f.mana_cost?'<span class="cost">'+syms(f.mana_cost)+'</span>':'')+'</div>'
+      +(f.type_line?'<p class="type">'+esc(f.type_line)+'</p>':'')
+      +'<div class="text">'+(paras||'<p><i>No rules text.</i></p>')+'</div>'
+      +(f.power!==undefined&&f.toughness!==undefined?'<p class="pt">'+esc(f.power)+' / '+esc(f.toughness)+'</p>':'')
+      +(f.loyalty?'<p class="pt">Loyalty '+esc(f.loyalty)+'</p>':'')+(f.defense?'<p class="pt">Defense '+esc(f.defense)+'</p>':'')+'</div>';
+  }).join('');
+}
+function imageOf(card){ const u=card.image_uris||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].image_uris); return u?(u.normal||u.large||u.small):null; }
+
+let current=null;
+function status(msg,bad){ const el=$('status'); el.textContent=msg||''; el.classList.toggle('bad',!!bad); }
+function showCard(card,speakNow){
+  current=card; stopSpeaking();
+  $('card').innerHTML=cardHTML(card)+(imageOf(card)?'<button id="art" type="button">See the card picture</button>':'');
+  const a=$('art'); if(a) a.onclick=()=>{ $('img').src=imageOf(card); $('img').alt=card.name; $('imgview').hidden=false; };
+  $('cardWrap').hidden=false; $('actions').hidden=false; status('');
+  $('q').value=card.name; hideSugg();
+  remember(card.name);
+  if(speakNow&&$('auto').checked) speak();
+}
+function remember(name){ let r=store.get('recent',[]).filter(n=>n!==name); r.unshift(name); r=r.slice(0,10); store.set('recent',r); drawRecent(); }
+function drawRecent(){ const r=store.get('recent',[]), box=$('recent'); box.textContent=''; $('recentWrap').hidden=!r.length;
+  r.forEach(n=>{ const b=document.createElement('button'); b.type='button'; b.textContent=n; b.onclick=()=>lookup(n,true,true); box.append(b); }); }
+
+/* ---------- finding a card ---------- */
+async function getJSON(url){ const r=await fetch(url,{headers:{Accept:'application/json'}}); const j=await r.json().catch(()=>null); return {ok:r.ok,status:r.status,j}; }
+async function lookup(name,speakNow,exact){
+  name=(name||'').trim(); if(!name) return;
+  status('Looking up "'+name+'"…'); hideSugg();
+  try{
+    let r=await getJSON(API+'/cards/named?'+(exact?'exact=':'fuzzy=')+encodeURIComponent(name));
+    if(!r.ok&&exact) r=await getJSON(API+'/cards/named?fuzzy='+encodeURIComponent(name));
+    if(r.ok&&r.j&&r.j.object==='card'){ showCard(r.j,speakNow); return true; }
+    // several cards could match, or none: offer the closest names
+    const s=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(name));
+    const names=(s.ok&&s.j&&s.j.data)||[];
+    if(names.length===1) return lookup(names[0],speakNow,true);
+    if(names.length){ showSugg(names.slice(0,8)); status('More than one card matches. Pick the one you mean.'); return false; }
+    status('No card found for "'+name+'". Check the spelling or try fewer words.',true); return false;
+  }catch(e){ status('Could not reach the card database. Check your internet connection and try again.',true); return false; }
+}
+let suggT=0, suggSeq=0, suggIdx=-1;
+function hideSugg(){ $('sugg').hidden=true; suggIdx=-1; }
+function showSugg(names){ const ul=$('sugg'); ul.textContent=''; names.forEach(n=>{ const li=document.createElement('li'); li.setAttribute('role','option'); li.textContent=n; li.onclick=()=>lookup(n,true,true); ul.append(li); }); ul.hidden=!names.length; suggIdx=-1; }
+$('q').addEventListener('input',()=>{ clearTimeout(suggT); const v=$('q').value.trim(); if(v.length<2){ hideSugg(); return; }
+  suggT=setTimeout(async()=>{ const seq=++suggSeq; try{ const r=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(v)); if(seq===suggSeq&&r.ok&&document.activeElement===$('q')) showSugg((r.j.data||[]).slice(0,8)); }catch(e){} },220); });
+$('q').addEventListener('keydown',e=>{ const items=[...$('sugg').children];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ if(!items.length) return; e.preventDefault(); suggIdx=(suggIdx+(e.key==='ArrowDown'?1:-1)+items.length)%items.length; items.forEach((li,i)=>li.classList.toggle('on',i===suggIdx)); }
+  else if(e.key==='Enter'){ e.preventDefault(); if(suggIdx>=0&&items[suggIdx]) lookup(items[suggIdx].textContent,true,true); else lookup($('q').value,true); $('q').blur(); }
+  else if(e.key==='Escape') hideSugg(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.field')) hideSugg(); });
+
+/* ---------- speaking ---------- */
+const synth=window.speechSynthesis; let queue=[], speaking=false, voices=[];
+function loadVoices(){ if(!synth) return; voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)); const sel=$('voice'), keep=store.get('voice','');
+  sel.textContent=''; const d=document.createElement('option'); d.value=''; d.textContent='Phone default'; sel.append(d);
+  voices.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.append(o); }); sel.value=voices.some(v=>v.name===keep)?keep:''; }
+function setPlaying(on){ speaking=on; $('read').classList.toggle('playing',on); $('readLabel').textContent=on?'Stop':'Read aloud'; }
+function stopSpeaking(){ queue=[]; if(synth) synth.cancel(); setPlaying(false); }
+function next(){ if(!queue.length){ setPlaying(false); return; }
+  const u=new SpeechSynthesisUtterance(queue.shift()); const v=voices.find(x=>x.name===$('voice').value); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US';
+  u.rate=+$('rate').value; u.volume=1; u.onend=next; u.onerror=e=>{ if(e.error==='interrupted'||e.error==='canceled') return; next(); }; synth.speak(u); }
+function speak(){ if(!current) return; if(!synth){ status('This browser cannot read aloud. Use "Show big" so your opponent can read the card.',true); return; }
+  stopSpeaking(); queue=speakable(current,{what:$('what').value,skipReminder:$('remind').checked}); setPlaying(true); next(); }
+$('read').onclick=()=>{ speaking?stopSpeaking():speak(); };
+if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
+[['voice','voice'],['rate','rate'],['what','what']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null&&id!=='voice') el.value=v; el.addEventListener('change',()=>store.set(k,el.value)); });
+[['remind','remind'],['auto','auto']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null) el.checked=v; el.addEventListener('change',()=>store.set(k,el.checked)); });
+
+/* ---------- show big, card picture ---------- */
+$('show').onclick=()=>{ if(!current) return; $('bigbody').innerHTML=cardHTML(current); $('bigview').hidden=false; $('bigview').scrollTop=0; };
+$('bigClose').onclick=()=>{ $('bigview').hidden=true; };
+$('imgview').onclick=()=>{ $('imgview').hidden=true; };
+
+/* ---------- saying the name ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
+function cleanSpoken(t){ return t.replace(/^(please\s+)?(read|look up|find|show|search( for)?|what does|what is|what's)\s+/i,'').replace(/\s+(do|does|say|mean)\??$/i,'').replace(/[.?!]$/,'').trim(); }
+$('mic').onclick=()=>{
+  if(!SR){ status('This browser cannot listen for a card name. Type it, or use Chrome on Android.',true); return; }
+  if(rec){ rec.stop(); return; }
+  stopSpeaking(); rec=new SR(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=3; let got=false;
+  rec.onstart=()=>{ $('mic').classList.add('live'); $('micLabel').textContent='Listening…'; status('Say the card name.'); };
+  rec.onresult=async e=>{ got=true; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean);
+    for(const a of alts){ $('q').value=a; if(await lookup(a,true)) return; if(!$('sugg').hidden) return; } };
+  rec.onerror=e=>{ got=true; status(e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is blocked. Allow it in your browser settings, or type the name.':e.error==='no-speech'?'I did not hear anything. Tap the button and try again.':'Listening did not work this time. Try again or type the name.',true); };
+  rec.onend=()=>{ $('mic').classList.remove('live'); $('micLabel').textContent='Say the name'; rec=null; if(!got) status('I did not hear anything. Tap the button and try again.',true); };
+  try{ rec.start(); }catch(e){ rec=null; status('Listening did not start. Try again.',true); }
+};
+
+/* ---------- scanning the card ---------- */
+let stream=null, worker=null, workerP=null;
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.append(s); }); }
+function getWorker(){ if(workerP) return workerP;
+  workerP=(async()=>{ if(!window.Tesseract) await loadScript('vendor/tesseract.min.js');
+    const base=new URL('vendor/',location.href).href;
+    const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',gzip:true,workerBlobURL:false});
+    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',-. "});
+    worker=w; return w; })().catch(e=>{ workerP=null; throw e; });
+  return workerP; }
+function cropTitle(video){     // the part of the camera picture inside the guide box, enlarged and sharpened
+  const vr=video.getBoundingClientRect(), gr=$('guide').getBoundingClientRect(), vw=video.videoWidth, vh=video.videoHeight;
+  const scale=Math.max(vr.width/vw,vr.height/vh), ox=(vw*scale-vr.width)/2, oy=(vh*scale-vr.height)/2;
+  const sx=(gr.left-vr.left+ox)/scale, sy=(gr.top-vr.top+oy)/scale, sw=gr.width/scale, sh=gr.height/scale;
+  const c=document.createElement('canvas'); const k=Math.max(1,Math.min(3,1400/sw)); c.width=Math.round(sw*k); c.height=Math.round(sh*k);
+  const x=c.getContext('2d'); x.filter='grayscale(1) contrast(1.6)'; x.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
+function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' ').replace(/\s+/g,' ').trim();
+  const w=t.split(' '); while(w.length>1&&w[w.length-1].length<=2&&!/^(of|to|in|at|on|it|us|me|go|up|ox)$/i.test(w[w.length-1])) w.pop();
+  while(w.length>1&&w[0].length<=1&&!/^[AI]$/.test(w[0])) w.shift(); return w.join(' '); }
+async function readFrame(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return cleanOCR(r.data.text); }
+async function openScan(){
+  stopSpeaking();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ status('This browser cannot use the camera. Type or say the card name.',true); return; }
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}); }
+  catch(e){ status(e.name==='NotAllowedError'?'The camera is blocked. Allow it in your browser settings, or type the name.':'The camera could not start. Type or say the card name.',true); return; }
+  const v=$('video'); v.srcObject=stream; await v.play().catch(()=>{}); $('scan').hidden=false; $('scanTip').textContent="Line up the card's name inside the box";
+  getWorker().catch(()=>{});     // start loading the reader while the user aims
+}
+function closeScan(){ $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
+$('cam').onclick=openScan; $('scanClose').onclick=closeScan;
+$('snap').onclick=async()=>{
+  const v=$('video'); if(!v.videoWidth) return; $('snap').disabled=true; $('scanTip').textContent='Reading the name…';
+  try{ const name=await readFrame(cropTitle(v));
+    if(name.length<3){ $('scanTip').textContent='I could not read a name. Move closer, hold steady, and try again.'; $('snap').disabled=false; return; }
+    closeScan(); $('q').value=name; const ok=await lookup(name,true);
+    if(!ok&&$('sugg').hidden) status('I read "'+name+'" but found no card with that name. Fix the spelling above or scan again.',true);
+  }catch(e){ $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; $('snap').disabled=false; }
+};
+
+drawRecent();
+window.CC={sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup};
+})();
+</script>
+</body>
+</html>
