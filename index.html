@@ -664,7 +664,7 @@ async function openScan(dest){
   try{ await startCam(camId); }
   catch(e){ if(!camId){ camFail(e); return; } camId=null; store.set('camId',null); try{ await startCam(null); }catch(e2){ camFail(e2); return; } }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
-  $('scanTip').textContent=AIM; seen=new Set(); votes=[]; scanUp=null; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
+  $('scanTip').textContent=AIM; seen=new Set(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
   autoScan();
 }
 async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
@@ -690,17 +690,22 @@ function binarize(c){               // pure black and white, dark letters on a l
   for(let k=0;k<d.length;k+=4){ const on=(d[k]<=thr)!==flip; d[k]=d[k+1]=d[k+2]=on?0:255; d[k+3]=255; }
   const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').putImageData(im,0,0); return o; }
 let autoOn=false, manual=false, seen=new Set(), lastAdded='', lastLookup=0; const cardCache=new Map();
-function nameFromText(text){        // a line the camera read -> the real card name inside it, using the list of every card name
+let lastFull=false, lastExact=false;
+function nameFromText(text){ lastFull=true; lastExact=false; const r=nameFromText2(text); return r; }
+function nameFromText2(text){        // a line the camera read -> the real card name inside it, using the list of every card name
   if(!catNorm) return null; const all=text.replace(/[^A-Za-z' ,\-]/g,' ').split(/\s+/).filter(Boolean);
   const variants=[all.filter(t=>norm(t).length>1),all].filter(v=>v.length);
   for(const toks of variants){ const total=norm(toks.join('')).length, wins=[];
     for(let a=0;a<toks.length;a++) for(let b=a;b<toks.length;b++){ const k=norm(toks.slice(a,b+1).join('')); if(k.length>=4) wins.push(k); }
     wins.sort((x,y)=>y.length-x.length);
-    for(const k of wins){ if(k.length<total*0.6) break; if(catNorm.has(k)) return catNorm.get(k); } }
+    for(const k of wins){ if(k.length<total*0.6) break; if(catNorm.has(k)&&(k.length>=6||k.length===total)) return catNorm.get(k); } }
   for(const toks of variants){ const t=toks.slice(); while(t.length>1&&norm(t[0]).length<=2) t.shift(); while(t.length>1&&norm(t[t.length-1]).length<=2) t.pop();
     const k=norm(t.join('')); if(k.length<5) continue; const allow=Math.max(1,Math.floor(k.length*0.2)); let best=null, bd=99, tie=false;
     for(let L=k.length-2;L<=k.length+2;L++) for(const c of (catLen[L]||[])){ const d=lev(k,c); if(d<bd){ bd=d; best=c; tie=false; } else if(d===bd&&c!==best) tie=true; }
     if(best&&bd<=allow&&!tie) return catNorm.get(best); }
+  if(triIdx){ const toks=variants[0]||[], wins=new Set();        // only part of the name was read: find the one card that piece belongs to
+    for(let x=0;x<toks.length;x++) for(let y=x;y<toks.length;y++){ const k=norm(toks.slice(x,y+1).join('')); if(k.length>=6&&k.length<=30) wins.add(k); }
+    for(const k of [...wins].sort((p,q)=>q.length-p.length).slice(0,6)){ const n=fragMatch(k); if(n){ lastFull=false; return n; } } }
   return null; }
 async function readLines(c){        // every line of text in a picture, biggest lettering first
   const w=await getWorker(), r=await w.recognize(c,{},{blocks:true}), lines=[];
@@ -718,34 +723,42 @@ function flip(c){ const o=document.createElement('canvas'); o.width=c.width; o.h
 // Once a name is spotted one way up, the scanner stays that way up until the card is found.
 let scanUp=null, lastUp=true;
 async function look(v,i){ const c=cropTitle(v), up=scanUp===null?i%2===0:scanUp, way=scanUp===null?Math.floor(i/2):i; lastUp=up; return readLines(variant(up?c:flip(c),way)); }
-function nameIn(lines){ for(const l of lines){ const n=nameFromText(l.text); if(n) return n; } return null; }
-let votes=[];
+let lastConf=0, lastText='';
+function nameIn(lines){            // the card's name is the biggest lettering in the box, so small stray text is ignored
+  const maxH=Math.max(0,...lines.map(l=>l.h)); lastConf=0;
+  for(const l of lines){ if(maxH>0&&l.h<maxH*0.45) continue; const n=nameFromText(l.text); if(n){ lastConf=l.conf; lastText=norm(l.text); if(lastFull) fullVotes.add(n); return n; } } return null; }
+let votes=[]; const fullVotes=new Set(), voteTexts=new Map(), exactPieces=new Set();
 function vote(name){               // accept a name only when two readings agree, and no longer name containing it was also read (so "Fury" cannot beat "Smaug's Fury")
   votes.push(name); if(votes.length>10) votes.shift(); const k=norm(name);
-  const need=/\s/.test(name.trim())?2:3;      // a one-word name could be a piece of a longer one, so it needs a third reading
+  let tx=voteTexts.get(name); if(!tx) voteTexts.set(name,tx=new Set()); tx.add(lastText); if(lastExact) exactPieces.add(name);
+  if(!fullVotes.has(name)&&tx.size<2&&!(exactPieces.has(name)&&votes.filter(x=>x===name).length>=4)) return false;      // a name read only in pieces must come from at least two different readings, not the same smudge read over and over
+  const need=(fullVotes.has(name)?2:3)+(/\s/.test(name.trim())?0:1);      // a name read only in pieces needs more agreement, and so does a one-word name
   return votes.filter(x=>x===name).length>=need&&!votes.some(x=>x!==name&&norm(x).includes(k)); }
 async function getCard(name){ if(cardCache.has(name)) return cardCache.get(name); const c=await exactCard(name); if(c) cardCache.set(name,c); return c; }
 async function slowCardFor(lines,again){   // used only when the list of card names could not be loaded: ask the database, strictly
   for(const l of lines){ const nm=cleanOCR(l.text); if(nm.length<3||l.conf<50) continue; const key=norm(nm); if(!again&&seen.has(key)) continue; seen.add(key);
     const wait=450-(Date.now()-lastLookup); if(wait>0) await sleep(wait); lastLookup=Date.now(); const card=await fetchCard(nm); if(card&&closeTo(nm,card.name)) return card; }
   return null; }
-function gotCard(card){ buzz(30); votes=[]; scanUp=null;
+function gotCard(card){ buzz(30); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null;
   if(scanDest==='deck'){ if(card.name!==lastAdded){ lastAdded=card.name; const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
   if(typeof scanDest==='number'){ if(card.name!==lastAdded){ lastAdded=card.name; addField(scanDest,card); $('scanTip').textContent='Added '+card.name+' to '+(scanDest===0?'your field':poss(pname(scanDest))+' field')+'. Show the next card, or tap Done.'; } return; }
   closeScan(); $('q').value=card.name; showCard(card,true); }
 async function autoScan(){          // keeps reading on its own until it sees a real card
-  if(autoOn) return; autoOn=true; const v=$('video'); let n=0;
+  if(autoOn) return; autoOn=true; const v=$('video'); let n=0, dry=0;
   try{ await getWorker(); }catch(e){ if(!$('scan').hidden) $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; autoOn=false; return; }
   while(!$('scan').hidden){
     if(v.videoWidth&&!manual){ try{ const lines=await look(v,n++); if($('scan').hidden) break; let card=null;
-        if(catNorm){ const name=nameIn(lines); if(name&&scanUp===null) scanUp=lastUp; if(name&&!(scanDest!==null&&name===lastAdded)&&vote(name)) card=await getCard(name); }
+        if(catNorm){ const name=nameIn(lines);
+          if(name){ dry=0; if(scanUp===null&&(lastConf>=60||(fullVotes.has(name)&&norm(name).length>=6))) scanUp=lastUp; }      // only lock the direction on a confident or repeated reading
+          else if(scanUp!==null&&++dry>=WAYS.length){ scanUp=null; dry=0; votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); }                    // nothing in a full round this way up: try both again
+          if(name&&!(scanDest!==null&&name===lastAdded)&&vote(name)) card=await getCard(name); }
         else card=await slowCardFor(lines);
         if(card&&!manual&&!$('scan').hidden){ gotCard(card); if(scanDest===null) break; } }catch(e){ await sleep(800); } }
     await sleep(120); }
   autoOn=false; }
 $('snap').onclick=async()=>{        // manual try: one full round of all eight readings, with a plain answer if it fails
   const v=$('video'); if(!v.videoWidth||manual) return; manual=true; $('snap').disabled=true; $('scanTip').textContent='Reading the name…'; let best='', card=null, failed=false; const read=[];
-  try{ await loadCatalog(); votes=[]; scanUp=null;
+  try{ await loadCatalog(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null;
     for(let k=0;k<WAYS.length*2&&!card;k++){ const lines=await look(v,k); if(lines.length&&!best) best=cleanOCR(lines[0].text);
       if(catNorm){ const name=nameIn(lines); if(name){ read.push(name); if(vote(name)) card=await getCard(name); } } else card=await slowCardFor(lines,true); }
     if(!card&&read.length){ const longest=read.sort((a,b)=>norm(b).length-norm(a).length)[0]; card=await getCard(longest); } }
@@ -769,9 +782,34 @@ const soundKey=n=>phon(n.split(' // ')[0]);
 function bestBySound(alts,list){ const keys=alts.map(phon).filter(k=>k.length>=2), out=[];
   for(const it of list){ let sc=0; for(const k of keys){ const L=Math.max(k.length,it.k.length); if(Math.abs(k.length-it.k.length)>L*0.4) continue; const v=1-lev(k,it.k)/L; if(v>sc) sc=v; } if(sc>=0.6) out.push({n:it.n,sc}); }
   return out.sort((a,b)=>b.sc-a.sc).slice(0,5); }
-let catalog=null, catalogP=null, catNorm=null, catLen=null;
+let catalog=null, catalogP=null, catNorm=null, catLen=null, catKeys=null, triIdx=null;
+function tris(k){ const o=[]; for(let i=0;i+3<=k.length;i++) o.push(k.slice(i,i+3)); return o; }
+function inside(f,t){               // fewest edits to find f somewhere inside t
+  let prev=new Array(t.length+1).fill(0);
+  for(let i=1;i<=f.length;i++){ const cur=[i]; for(let j=1;j<=t.length;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(f[i-1]===t[j-1]?0:1)); prev=cur; }
+  return Math.min(...prev); }
+function endsAt(f,t,ed){            // where f can end inside t with at most ed edits
+  let prev=new Array(t.length+1).fill(0);
+  for(let i=1;i<=f.length;i++){ const cur=[i]; for(let j=1;j<=t.length;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(f[i-1]===t[j-1]?0:1)); prev=cur; }
+  const o=[]; prev.forEach((d,j)=>{ if(j&&d<=ed) o.push(j); }); return o; }
+function onWordEdge(f,e,ed){          // the piece must start or end where a word of the name starts or ends
+  const slack=f.length>=8?1:0, near=(set,j)=>set.has(j)||(slack&&(set.has(j-1)||set.has(j+1))), starts=new Set([0,...[...e.ends].filter(x=>x<e.k.length)]);
+  if(endsAt(f,e.k,ed).some(j=>near(e.ends,j))) return true;
+  const rf=[...f].reverse().join(''), rk=[...e.k].reverse().join('');
+  return endsAt(rf,rk,ed).some(j=>near(starts,e.k.length-j)); }
+function fragMatch(f){              // a piece of a name -> the one card it can only belong to, or null
+  const L=f.length; if(L<6) return null; const ed=L>=10?2:L>=6?1:0, ts=tris(f); if(!ts.length) return null;
+  const cnt=new Map(); for(const t of new Set(ts)){ const a=triIdx.get(t); if(a) for(const id of a) cnt.set(id,(cnt.get(id)||0)+1); }
+  const need=Math.max(1,new Set(ts).size-3*ed), cands=[];
+  for(const [id,c] of cnt) if(c>=need) cands.push([id,c]);
+  cands.sort((p,q)=>q[1]-p[1]); const names=new Set();       // closest-looking names first; a piece must cover a fair share of the name it belongs to
+  for(const [id] of cands.slice(0,500)){ const e=catKeys[id], {k,n}=e;
+    const ok=k.length>=L?(L>=k.length*0.35&&(()=>{ const d=inside(f,k); return (d===0||(d<=ed&&L>=k.length*0.5))&&onWordEdge(f,e,d); })()):(k.length>=5&&k.length>=L*0.7&&inside(k,f)<=(k.length>=10?2:k.length>=8?1:0));
+    if(ok){ names.add(n); if(names.size>1) return null; } }
+  if(names.size===1) lastExact=inside(f,[...names][0].split(' // ').map(norm).find(x=>x.length>=f.length)||'')===0;
+  return names.size===1?[...names][0]:null; }
 function loadCatalog(){ if(catalogP) return catalogP;      // every card name, fetched once, so odd names can be matched by sound
-  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); catNorm=new Map(); catLen={}; r.j.data.forEach(n=>n.split(' // ').forEach(part=>{ const k=norm(part); if(k.length>=3&&!catNorm.has(k)){ catNorm.set(k,n); (catLen[k.length]=catLen[k.length]||[]).push(k); } })); return catalog; }).catch(()=>{ catalogP=null; return null; });
+  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); catNorm=new Map(); catLen={}; catKeys=[]; triIdx=new Map(); r.j.data.forEach(n=>n.split(' // ').forEach(part=>{ const k=norm(part); if(k.length>=3&&!catNorm.has(k)){ catNorm.set(k,n); (catLen[k.length]=catLen[k.length]||[]).push(k); const ends=new Set(); let acc=0; for(const w of part.split(/[\s\-]+/)){ const l=norm(w).length; if(l){ acc+=l; ends.add(acc); } } const id=catKeys.push({k,n,ends})-1; for(const t of new Set(tris(k))){ let a=triIdx.get(t); if(!a) triIdx.set(t,a=[]); a.push(id); } } })); return catalog; }).catch(()=>{ catalogP=null; return null; });
   return catalogP; }
 async function exactCard(name){ const mine=deck.find(d=>d.card.name===name); if(mine) return mine.card; const r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(name)); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
 async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices} | null
@@ -1009,7 +1047,7 @@ $('event').onchange=()=>{ store.set('event',$('event').checked); applyEvent(); }
 applyEvent();
 
 drawRecent();
-window.CC={sayPhrase,phraseList,nameFromText,loadCatalog,look,readLines,variant,vote,nameIn,phon,bestBySound,resolveSpoken,binarize,readFrame2,closeTo,getWorker,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
+window.CC={fragMatch,sayPhrase,phraseList,nameFromText,loadCatalog,look,readLines,variant,vote,nameIn,phon,bestBySound,resolveSpoken,binarize,readFrame2,closeTo,getWorker,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
 })();
 </script>
 </body>
