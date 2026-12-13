@@ -130,6 +130,15 @@ footer a{color:var(--muted)}
 .sayadd svg{width:16px;height:16px}
 .sayadd.live{border-color:var(--stop);color:#ffb3ac}
 
+.eventbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+.eventbar b{display:block;font-size:16px}
+.eventbar small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.eventbar input{width:26px;height:26px;accent-color:var(--brass);flex:none}
+body.event .eventbar{border-color:var(--brass);background:#2a2412}
+body.event .eventbar small{color:var(--brass)}
+body.event #game,body.event #tabGame,body.event #addRow button[data-p],body.event .tofield{display:none!important}
+body.event .tabs{grid-template-columns:1fr}
+
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -158,6 +167,11 @@ footer a{color:var(--muted)}
     <h1>Shot Caller</h1>
     <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
   </header>
+
+  <label class="eventbar" for="event">
+    <span><b>Event mode</b><small id="eventNote">Off. All tools are available.</small></span>
+    <input id="event" type="checkbox">
+  </label>
 
   <section class="find" aria-label="Find a card">
     <div class="field">
@@ -578,7 +592,7 @@ function drawDeckPick(){ const pick=$('deckPick'); if(!pick) return; pick.textCo
 function drawDeck(){ $('deckCount').textContent=deck.length?'('+deck.length+')':'';
   const list=$('deckList'); list.textContent=''; deck.forEach((d,i)=>{ const r=document.createElement('div'); r.className='drow';
     const n=document.createElement('button'); n.type='button'; n.className='nm'; n.textContent=d.card.name; n.onclick=()=>{ showCard(d.card,true); scrollTo({top:0,behavior:'smooth'}); };
-    const f=document.createElement('button'); f.type='button'; f.className='mini'; f.textContent='+ Field'; f.onclick=()=>addField(0,d.card);
+    const f=document.createElement('button'); f.type='button'; f.className='mini tofield'; f.textContent='+ Field'; f.onclick=()=>addField(0,d.card);
     const x=document.createElement('button'); x.type='button'; x.className='mini'; x.textContent='Remove'; x.onclick=()=>{ deck.splice(i,1); store.set('deck',deck); drawDeck(); };
     r.append(n,f,x); list.append(r); });
   if(!deck.length) list.append(quiet('No cards yet. Say or scan them in with the buttons above, or find a card at the top and tap "+ My deck".'));
@@ -616,6 +630,14 @@ $('deckClear').onclick=()=>{ if($('deckClear').dataset.sure){ deck=[]; store.set
 function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); }
 $('tabGame').onclick=()=>tab('game'); $('tabDeck').onclick=()=>tab('deck');
 drawGame(); drawDeck();
+
+/* ---------- event mode: card reading only ---------- */
+function applyEvent(){ const on=$('event').checked; document.body.classList.toggle('event',on);
+  $('eventNote').textContent=on?'On. Card reading only. Game tracking and strategy tools are switched off.':'Off. All tools are available.';
+  if(on){ stopSpeaking(); if(addRec&&addKey!=='deck'){ addLoop=false; try{ addRec.stop(); }catch(e){} } tab('deck'); } else tab('game'); }
+$('event').checked=!!store.get('event',false);
+$('event').onchange=()=>{ store.set('event',$('event').checked); applyEvent(); };
+applyEvent();
 
 drawRecent();
 window.CC={sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
