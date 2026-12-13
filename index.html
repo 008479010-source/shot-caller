@@ -193,7 +193,7 @@ body.event .tabs{grid-template-columns:1fr}
 
 /* ---------- look and feel ---------- */
 html,body{background:var(--bg)}
-body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%);background-attachment:scroll}
+body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%);background-attachment:scroll}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
 header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 var(--a3);line-height:1}
@@ -241,7 +241,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 
 /* style packs: original looks, no borrowed brands */
 :root[data-style="starship"]{--display:"Orbitron","Rubik",sans-serif}
-[data-style="starship"] body:not(.hasphoto){background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),repeating-linear-gradient(0deg,color-mix(in srgb,var(--a1) 7%,transparent) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--a1) 7%,transparent) 0 1px,transparent 1px 28px),linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%)}
+[data-style="starship"] body:not(.hasphoto){background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),repeating-linear-gradient(0deg,color-mix(in srgb,var(--a1) 7%,transparent) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--a1) 7%,transparent) 0 1px,transparent 1px 28px),radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%)}
 [data-style="starship"] header h1{font-size:clamp(23px,7vw,32px);letter-spacing:.1em;text-shadow:0 0 14px var(--a1)}
 [data-style="starship"] #phaseName{font-size:20px;letter-spacing:.1em}
 [data-style="starship"] :is(.way,.big,#q,.turn,.pfield,.alert,.eventbar,details,.tabs,.addrow button,.plain,.drow){border-radius:3px 16px 3px 16px}
@@ -249,7 +249,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 [data-style="starship"] :is(.way,.addrow button){text-transform:uppercase;letter-spacing:.02em;font-size:.8em}
 [data-style="starship"] .turn{box-shadow:0 0 18px color-mix(in srgb,var(--a1) 30%,transparent)}
 :root[data-style="comic"]{--display:"Bangers","Rubik",sans-serif}
-[data-style="comic"] body:not(.hasphoto){background:radial-gradient(circle,rgba(255,255,255,.13) 2.2px,transparent 2.8px) 0 0/15px 15px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%)}
+[data-style="comic"] body:not(.hasphoto){background:radial-gradient(circle,rgba(255,255,255,.13) 2.2px,transparent 2.8px) 0 0/15px 15px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%)}
 [data-style="comic"] header h1{font-size:clamp(38px,11vw,50px);letter-spacing:.05em;text-shadow:4px 4px 0 #000;transform:rotate(-2deg);transform-origin:left}
 [data-style="comic"] #phaseName{font-size:32px;letter-spacing:.05em}
 [data-style="comic"] :is(.way,.big,#q,.turn,.pfield,.alert,.eventbar,details,.tabs,.addrow button,#card){border:3px solid #000;box-shadow:5px 5px 0 #000;border-radius:8px}
@@ -258,16 +258,28 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 [data-style="comic"] #read,[data-style="comic"] #nextPhase{transform:rotate(-.7deg)}
 [data-style="comic"] .alert{border-left-width:8px}
 :root[data-style="spellbook"]{--display:"Cinzel",Georgia,serif;--sans:Georgia,"Times New Roman",serif}
-[data-style="spellbook"] body:not(.hasphoto){background:radial-gradient(760px 520px at 50% -60px,var(--glow) 0%,transparent 72%),radial-gradient(circle at 1px 1px,rgba(255,220,150,.05) 1px,transparent 1.5px) 0 0/19px 19px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%)}
+[data-style="spellbook"] body:not(.hasphoto){background:radial-gradient(760px 520px at 50% -60px,var(--glow) 0%,transparent 72%),radial-gradient(circle at 1px 1px,rgba(255,220,150,.05) 1px,transparent 1.5px) 0 0/19px 19px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%)}
 [data-style="spellbook"] header h1{font-size:clamp(27px,8vw,38px);letter-spacing:.07em;text-shadow:0 2px 0 var(--a3),0 0 22px color-mix(in srgb,var(--a1) 40%,transparent)}
 [data-style="spellbook"] #phaseName{font-size:24px;letter-spacing:.06em}
 [data-style="spellbook"] :is(.turn,.pfield,#q,.eventbar,details){border-style:double;border-width:4px;border-radius:6px}
 [data-style="spellbook"] :is(.way,.big,.addrow button,.tabs){border-radius:6px}
 :root[data-style="seas"]{--display:"Pirata One","Rubik",serif}
-[data-style="seas"] body:not(.hasphoto){background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='24'%3E%3Cpath d='M0 12q20-12 40 0t40 0' fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E") 0 0/80px 24px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%)}
+[data-style="seas"] body:not(.hasphoto){background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='24'%3E%3Cpath d='M0 12q20-12 40 0t40 0' fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E") 0 0/80px 24px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%)}
 [data-style="seas"] header h1{font-size:clamp(38px,11vw,50px);letter-spacing:.03em;text-shadow:3px 3px 0 var(--a3)}
 [data-style="seas"] #phaseName{font-size:31px;letter-spacing:.03em}
 [data-style="seas"] :is(.turn,.pfield){border-style:dashed;border-width:2px}
+/* two colors picked: both colors share the screen instead of the first one taking over */
+:root[data-duo]{--mixAt:0%;--line:color-mix(in srgb,color-mix(in srgb,var(--a1) 50%,var(--a2)) 34%,var(--bg));--bg2:color-mix(in srgb,color-mix(in srgb,var(--bg) 50%,var(--bgB)) 86%,#fff)}
+:root[data-duo] header h1{background:linear-gradient(90deg,var(--a1) 15%,var(--a2) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(3px 3px 0 var(--a3))}
+:root[data-duo] .logo circle{fill:url(#duoGrad)!important}
+:root[data-duo] :is(.way,.phrase,.tab,.pfield,.eventbar),:root[data-duo] #q{border-color:transparent;background:linear-gradient(var(--tile),var(--tile)) padding-box,linear-gradient(120deg,var(--a1),var(--a2)) border-box}
+:root[data-duo]{--t1:color-mix(in srgb,var(--bg2) 88%,var(--a1));--t2:color-mix(in srgb,var(--bg2) 88%,var(--a2))}
+:root[data-duo] :where(.way,.phrase,.tab,.eventbar),:root[data-duo] #q{--tile:var(--t1)}
+:root[data-duo] .phrase:nth-child(even),:root[data-duo] .way:nth-child(2){--tile:var(--t2)}
+:root[data-duo] .pfield{--tile:color-mix(in srgb,var(--bgB) 80%,var(--a2))}
+:root[data-duo] .pfield:nth-child(odd){--tile:color-mix(in srgb,var(--bg) 80%,var(--a1))}
+:root[data-duo] .tabs .tab.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--brass-ink)}
+:root[data-duo] .badge{color:var(--a2)}
 .themebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .swatches{display:flex;gap:10px}
 .sw{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -294,7 +306,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 <main>
   <header>
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="duoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
       <h1>Shot Caller</h1>
     </div>
     <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
@@ -998,11 +1010,13 @@ const STYLES={
 const TH={W:{n:'White',sw:'#f3e6b3',bg:'#2b2718',a:'#f7e9b0'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'}};
 const curStyle=()=>{ const v=store.get('style','classic'); return STYLES[v]?v:'classic'; };
 function applyTheme(){ const st=curStyle(), t=(store.get('theme',[])||[]).filter(k=>TH[k]).slice(0,2), root=document.documentElement, r=root.style;
-  root.dataset.style=st; ['--bg','--bgB','--a1','--a2','--a3','--glow'].forEach(k=>r.removeProperty(k));
+  root.dataset.style=st; ['--bg','--bgB','--a1','--a2','--a3','--glow','--glow2'].forEach(k=>r.removeProperty(k));
   const pal=STYLES[st].pal; if(pal) Object.keys(pal).forEach(k=>r.setProperty('--'+k,pal[k]));
   if(t.length){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // chosen colors win over the style's own palette
     r.setProperty('--bg',c1.bg); r.setProperty('--bgB',two?c2.bg:c1.bg); r.setProperty('--a1',c1.a); r.setProperty('--a2',two?c2.a:'color-mix(in srgb,'+c1.a+' 72%,#fff)');
-    r.setProperty('--a3',st==='comic'?'#000':'color-mix(in srgb,'+c2.a+' 48%,#000)'); r.setProperty('--glow','color-mix(in srgb,'+c2.a+' 42%,'+c1.bg+')'); }
+    r.setProperty('--a3',st==='comic'?'#000':'color-mix(in srgb,'+c2.a+' 48%,#000)'); r.setProperty('--glow','color-mix(in srgb,'+c2.a+' 42%,'+c1.bg+')');
+    if(two) r.setProperty('--glow2','color-mix(in srgb,'+c1.a+' 34%,'+c2.bg+')'); }
+  if(t.length>1) root.dataset.duo='1'; else delete root.dataset.duo;
   const meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.content=t.length?TH[t[0]].bg:(pal?pal.bg:'#17122e');
   const sb=$('styles'); sb.textContent=''; Object.keys(STYLES).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='stylebtn'+(k===st?' on':''); b.dataset.k=k; b.setAttribute('aria-pressed',k===st);
     const dot=document.createElement('i'); dot.style.background='linear-gradient(135deg,'+STYLES[k].sw[0]+' 50%,'+STYLES[k].sw[1]+' 50%)'; b.append(dot,document.createTextNode(STYLES[k].n));
@@ -1010,7 +1024,7 @@ function applyTheme(){ const st=curStyle(), t=(store.get('theme',[])||[]).filter
   const box=$('swatches'); box.textContent=''; Object.keys(TH).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='sw'+(t.includes(k)?' on':''); b.style.background=TH[k].sw; b.dataset.n=t.includes(k)?t.indexOf(k)+1:''; b.dataset.k=k;
     b.setAttribute('aria-label',TH[k].n+(t.includes(k)?', selected':'')); b.setAttribute('aria-pressed',t.includes(k));
     b.onclick=()=>{ let n=t.slice(); if(n.includes(k)) n=n.filter(x=>x!==k); else { n.push(k); if(n.length>2) n.shift(); } store.set('theme',n); applyTheme(); buzz(15); }; box.append(b); });
-  $('themeName').textContent=t.length?t.map(k=>TH[k].n).join(' + ')+(t.length>1?'. The first sets the background.':'. Add a second color if you like.'):'Pick one or two, or keep the style\'s own colors.'; }
+  $('themeName').textContent=t.length?t.map(k=>TH[k].n).join(' + ')+(t.length>1?'. Both colors share the screen.':'. Add a second color to mix them.'):'Pick one or two, or keep the style\'s own colors.'; }
 $('themeReset').onclick=()=>{ store.set('theme',[]); applyTheme(); };
 function applyPhoto(){ let d=null; try{ d=JSON.parse(localStorage.getItem('cc.photo')||'null'); }catch(e){} document.body.classList.toggle('hasphoto',!!d); document.documentElement.style.setProperty('--photo',d?'url("'+d+'")':'none'); $('photoClear').hidden=!d; }
 $('photoPick').onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; const img=new Image(), url=URL.createObjectURL(f);
