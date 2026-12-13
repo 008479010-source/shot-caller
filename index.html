@@ -576,15 +576,20 @@ $('imgview').onclick=()=>{ $('imgview').hidden=true; };
 
 /* ---------- saying the name ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
-function cleanSpoken(t){ return t.replace(/^(please\s+)?(read|look up|find|show|search( for)?|what does|what is|what's)\s+/i,'').replace(/\s+(do|does|say|mean)\??$/i,'').replace(/[.?!]$/,'').trim(); }
+function cleanSpoken(t){ return t.replace(/^(please\s+)?(add|play|cast|read|look up|find|show|search( for)?|what does|what is|what's)\s+/i,'').replace(/\s+(to|on|in|onto)\s+(my|the|his|her|their)\s+(deck|field|board|side)\.?$/i,'').replace(/\s+(do|does|say|mean)\??$/i,'').replace(/[.?!]$/,'').trim(); }
 function tell(msg,bad){ status(msg,bad); if(msg) toast(msg,bad); }
 $('mic').onclick=()=>{
   if(!SR){ tell('This browser cannot listen for a card name. Type it, or use Chrome on Android.',true); return; }
   if(rec){ rec.stop(); return; }
-  stopSpeaking(); rec=new SR(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=3; let got=false;
+  stopSpeaking(); loadCatalog(); rec=new SR(); rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=5; let got=false;
   rec.onstart=()=>{ $('mic').classList.add('live'); $('micLabel').textContent='Listening…'; tell('Say the card name.'); };
-  rec.onresult=async e=>{ got=true; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean);
-    for(const a of alts){ $('q').value=a; if(await lookup(a,true)) return; if(!$('sugg').hidden) return; } };
+  rec.onresult=async e=>{ got=true; const alts=[...new Set([...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean))]; if(!alts.length) return;
+    $('q').value=alts[0]; status('I heard "'+alts[0]+'". Looking it up…');
+    try{ const r=await resolveSpoken(alts);
+      if(r&&r.card){ showCard(r.card,true); return; }
+      if(r&&r.choices){ showSugg(r.choices); status('I heard "'+alts[0]+'". Tap the card you meant.'); scrollTo({top:0,behavior:'smooth'}); return; }
+      tell('I heard "'+alts[0]+'" but found no card that sounds like that. Try again, or type it.',true);
+    }catch(err){ tell('Could not reach the card database. Check your internet connection and try again.',true); } };
   rec.onerror=e=>{ got=true; lastVoiceError=e.error; tell(e.error==='not-allowed'?'The microphone is blocked for Chrome or for this page. In your phone Settings, open Apps, Chrome, Permissions, and allow the Microphone.':e.error==='service-not-allowed'?'Your phone\'s voice service is off or blocked. In your phone Settings, open Apps, Google, Permissions, and allow the Microphone.':e.error==='audio-capture'?'No microphone could be used. Check that another app is not using it.':e.error==='network'?'Voice needs an internet connection. Check your signal and try again.':e.error==='no-speech'?'I did not hear anything. Tap the button and try again.':'Listening did not work this time. Try again or type the name.',true); };
   rec.onend=()=>{ $('mic').classList.remove('live'); $('micLabel').textContent='Say the name'; rec=null; if(!got) tell('I did not hear anything. Tap the button and try again.',true); };
   try{ rec.start(); }catch(e){ rec=null; tell('Listening did not start. Try again.',true); return; }
@@ -612,52 +617,104 @@ function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' 
   while(w.length>1&&w[0].length<=1&&!/^[AI]$/.test(w[0])) w.shift(); return w.join(' '); }
 async function readFrame(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return cleanOCR(r.data.text); }
 let camId=store.get('camId',null), camCheck=0;
-const AIM="Line up the card's name inside the box";
+const AIM="Hold the card's name inside the box. It reads on its own.";
 function isBlack(v){ try{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); x.drawImage(v,0,0,32,32); const d=x.getImageData(0,0,32,32).data; let t=0; for(let i=0;i<d.length;i+=4) t+=d[i]+d[i+1]+d[i+2]; return t/(32*32*3)<7; }catch(e){ return false; } }
 async function startCam(deviceId){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
-  const video=deviceId?{deviceId:{exact:deviceId},width:{ideal:1280}}:{facingMode:{ideal:'environment'},width:{ideal:1280}};
+  const video=deviceId?{deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
   stream=await navigator.mediaDevices.getUserMedia({video,audio:false});
+  try{ const tr=stream.getVideoTracks()[0], caps=tr.getCapabilities?tr.getCapabilities():{}, adv={};      // keep focusing, and zoom in a little so the phone can sit farther back where it focuses better
+    if(caps.focusMode&&caps.focusMode.includes('continuous')) adv.focusMode='continuous';
+    if(caps.zoom&&caps.zoom.max>=1.5) adv.zoom=Math.min(2,caps.zoom.max);
+    if(Object.keys(adv).length) await tr.applyConstraints({advanced:[adv]}); }catch(e){}
   const v=$('video'); v.srcObject=stream; try{ await v.play(); }catch(e){}
   clearTimeout(camCheck); camCheck=setTimeout(()=>{ if($('scan').hidden) return; if(!v.videoWidth||isBlack(v)) $('scanTip').textContent='The camera is on but the picture is black. Tap "Switch camera". If that does not help, open this page in Chrome.'; },2800); }
 function camFail(e){ closeScan(); tell(e&&e.name==='NotAllowedError'?'The camera is blocked for this page. Allow the camera in your browser settings, or type the name.':e&&e.name==='NotFoundError'?'No camera was found on this device. Type or say the card name.':'The camera could not start. Type or say the card name.',true); }
 async function openScan(dest){
   scanDest=dest||null; stopSpeaking();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ tell('This browser cannot use the camera. Open this page in Chrome, or type the card name.',true); return; }
-  $('scan').hidden=false; $('scanTip').textContent='Starting the camera…'; $('scanClose').textContent=scanDest?'Done':'Cancel'; $('snap').textContent=scanDest?'Add this card':'Read this card';
+  $('scan').hidden=false; $('scanTip').textContent='Starting the camera…'; $('scanClose').textContent=scanDest?'Done':'Cancel'; $('snap').textContent='Try now';
   try{ await startCam(camId); }
   catch(e){ if(!camId){ camFail(e); return; } camId=null; store.set('camId',null); try{ await startCam(null); }catch(e2){ camFail(e2); return; } }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
-  $('scanTip').textContent=AIM;
-  getWorker().catch(()=>{});     // start loading the reader while the user aims
+  $('scanTip').textContent=AIM; seen=new Set(); lastAdded=''; manual=false; $('snap').disabled=false;
+  autoScan();
 }
 async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
     if(devs.length<2){ $('scanTip').textContent='This device has only one camera.'; return; }
     const cur=stream&&stream.getVideoTracks()[0]&&stream.getVideoTracks()[0].getSettings().deviceId, nx=devs[(devs.findIndex(d=>d.deviceId===cur)+1)%devs.length];
-    $('scanTip').textContent='Switching camera…'; await startCam(nx.deviceId); camId=nx.deviceId; store.set('camId',camId); $('scanTip').textContent=AIM; }
+    $('scanTip').textContent='Switching camera…'; await startCam(nx.deviceId); camId=nx.deviceId; store.set('camId',camId); seen=new Set(); $('scanTip').textContent=AIM; }
   catch(e){ $('scanTip').textContent='Could not switch cameras. Cancel and try again.'; } }
 function closeScan(){ clearTimeout(camCheck); $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
 $('cam').onclick=()=>openScan(null); $('scanClose').onclick=closeScan; $('camSwitch').onclick=switchCam;
 async function readFrame2(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return {name:cleanOCR(r.data.text),conf:r.data.confidence||0}; }
-async function scanName(v){        // up to three looks at the card; the first reading that is a real card wins
-  let best='';
-  for(let i=0;i<3;i++){ const r=await readFrame2(cropTitle(v));
-    if(r.name.length>=3&&r.conf>=45){ if(!best) best=r.name; const card=await fetchCard(r.name); if(card) return {card,name:r.name}; }
-    if(i<2){ $('scanTip').textContent='Still reading. Hold the card steady…'; await new Promise(ok=>setTimeout(ok,350)); } }
-  return {card:null,name:best}; }
-$('snap').onclick=async()=>{
-  const v=$('video'); if(!v.videoWidth) return; $('snap').disabled=true; $('scanTip').textContent='Reading the name…';
-  let r; try{ r=await scanName(v); }
-  catch(e){ $('scanTip').textContent=window.Tesseract?'Could not reach the card database. Check your connection and try again.':'The scanner could not start. Cancel and type or say the name.'; $('snap').disabled=false; return; }
-  if($('scan').hidden) return;
-  if(!r.card){ $('scanTip').textContent=r.name?'I read "'+r.name+'" but that is not a card. Move closer, avoid glare, and try again.':'I could not read a name. Move closer, avoid glare, hold steady, and try again.'; $('snap').disabled=false; return; }
-  if(scanDest==='deck'){ const added=addDeck(r.card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+r.card.name+'. Scan the next card, or tap Done.'; $('snap').disabled=false; return; }
-  closeScan(); $('q').value=r.card.name; showCard(r.card,true);
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+const norm=t=>(t||'').toLowerCase().replace(/[^a-z]/g,'');
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let prev=Array.from({length:n+1},(_,k)=>k);
+  for(let x=1;x<=m;x++){ const cur=[x]; for(let y=1;y<=n;y++) cur[y]=Math.min(prev[y]+1,cur[y-1]+1,prev[y-1]+(a[x-1]===b[y-1]?0:1)); prev=cur; } return prev[n]; }
+function closeTo(read,cardName){   // is what the camera read really this card's name?
+  const a=norm(read); return cardName.split(' // ').some(part=>{ const b=norm(part); if(!a||!b) return false; if(a.length>=6&&b.startsWith(a)) return true; return 1-lev(a,b)/Math.max(a.length,b.length)>=0.72; }); }
+function binarize(c){               // pure black and white, dark letters on a light bar, whichever way the card is printed
+  const x=c.getContext('2d'), im=x.getImageData(0,0,c.width,c.height), d=im.data, hist=new Array(256).fill(0), n=d.length/4;
+  for(let k=0;k<d.length;k+=4){ const g=(d[k]*3+d[k+1]*6+d[k+2])/10|0; d[k]=g; hist[g]++; }
+  let sum=0; for(let t=0;t<256;t++) sum+=t*hist[t]; let sumB=0,wB=0,best=0,thr=127;
+  for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=n-wB; if(!wF) break; sumB+=t*hist[t]; const mB=sumB/wB, mF=(sum-sumB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){ best=v; thr=t; } }
+  let dark=0; for(let k=0;k<d.length;k+=4) if(d[k]<=thr) dark++; const flip=dark>n/2;
+  for(let k=0;k<d.length;k+=4){ const on=(d[k]<=thr)!==flip; d[k]=d[k+1]=d[k+2]=on?0:255; d[k+3]=255; }
+  const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').putImageData(im,0,0); return o; }
+let autoOn=false, manual=false, seen=new Set(), lastAdded='', lastLookup=0;
+async function look(v,bw){ let c=cropTitle(v); if(bw) c=binarize(c); return readFrame2(c); }
+async function cardFor(r,again){     // a reading -> the card it names, or null
+  if(r.name.length<3||r.conf<50) return null; const key=norm(r.name); if(!again&&seen.has(key)) return null; seen.add(key);
+  const wait=450-(Date.now()-lastLookup); if(wait>0) await sleep(wait); lastLookup=Date.now();
+  const card=await fetchCard(r.name); return card&&closeTo(r.name,card.name)?card:null; }
+function gotCard(card){ buzz(30);
+  if(scanDest==='deck'){ if(card.name!==lastAdded){ lastAdded=card.name; const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
+  closeScan(); $('q').value=card.name; showCard(card,true); }
+async function autoScan(){          // keeps reading on its own until it sees a real card
+  if(autoOn) return; autoOn=true; const v=$('video'); let n=0;
+  try{ await getWorker(); }catch(e){ if(!$('scan').hidden) $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; autoOn=false; return; }
+  while(!$('scan').hidden){
+    if(v.videoWidth&&!manual){ try{ const card=await cardFor(await look(v,n++%2===1)); if($('scan').hidden) break; if(card&&!manual){ gotCard(card); if(scanDest!=='deck') break; } }catch(e){ await sleep(800); } }
+    await sleep(200); }
+  autoOn=false; }
+$('snap').onclick=async()=>{        // manual try: three careful looks, with a plain answer if it fails
+  const v=$('video'); if(!v.videoWidth||manual) return; manual=true; $('snap').disabled=true; $('scanTip').textContent='Reading the name…'; let best='', card=null, failed=false;
+  try{ for(let k=0;k<3&&!card;k++){ const r=await look(v,k===1); if(r.name.length>=3&&r.conf>=45&&!best) best=r.name; card=await cardFor(r,true); if(!card&&k<2){ $('scanTip').textContent='Still reading. Hold the card steady…'; await sleep(300); } } }
+  catch(e){ failed=true; }
+  manual=false; $('snap').disabled=false; if($('scan').hidden) return;
+  if(card){ gotCard(card); return; }
+  $('scanTip').textContent=failed?(window.Tesseract?'Could not reach the card database. Check your connection and try again.':'The scanner could not start. Cancel and type or say the name.'):best?'I read "'+best+'" but that is not a card. Back away a little, avoid glare, and hold steady.':'I could not read a name. Back away a little, avoid glare, and hold steady.';
 };
 async function fetchCard(name){     // a card, or null when nothing matches; throws when offline
   let r=await getJSON(API+'/cards/named?fuzzy='+encodeURIComponent(name));
   if(r.ok&&r.j&&r.j.object==='card') return r.j;
   const a=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(name)); const names=(a.ok&&a.j&&a.j.data)||[];
   if(!names.length) return null; r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(names[0])); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
+
+/* ---------- matching a spoken name by how it sounds ---------- */
+function phon(t){                  // a rough "sounds like" key: consonant sounds only, similar sounds merged
+  t=norm(t).replace(/ph/g,'f').replace(/ck/g,'k').replace(/c(?=[eiy])/g,'s').replace(/x/g,'ks').replace(/gh/g,'');
+  const map={b:'p',p:'p',d:'t',t:'t',g:'k',k:'k',c:'k',q:'k',f:'f',v:'f',s:'s',z:'s',m:'n',n:'n',l:'l',r:'r',j:'j'};
+  let out=/^[aeiou]/.test(t)?'a':'', last=''; for(const ch of t){ const m=map[ch]; if(!m){ last=''; continue; } if(m!==last) out+=m; last=m; } return out; }
+const soundKey=n=>phon(n.split(' // ')[0]);
+function bestBySound(alts,list){ const keys=alts.map(phon).filter(k=>k.length>=2), out=[];
+  for(const it of list){ let sc=0; for(const k of keys){ const L=Math.max(k.length,it.k.length); if(Math.abs(k.length-it.k.length)>L*0.4) continue; const v=1-lev(k,it.k)/L; if(v>sc) sc=v; } if(sc>=0.6) out.push({n:it.n,sc}); }
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,5); }
+let catalog=null, catalogP=null;
+function loadCatalog(){ if(catalogP) return catalogP;      // every card name, fetched once, so odd names can be matched by sound
+  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); return catalog; }).catch(()=>{ catalogP=null; return null; });
+  return catalogP; }
+async function exactCard(name){ const mine=deck.find(d=>d.card.name===name); if(mine) return mine.card; const r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(name)); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
+async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices} | null
+  const names=[...new Set([...deck.map(d=>d.card.name),...game.players.flatMap(pl=>pl.cards.map(e=>e.card.name)),...store.get('recent',[])])];
+  const mine=bestBySound(alts,names.map(n=>({n,k:soundKey(n)})));          // cards this player already uses come first
+  if(mine.length&&mine[0].sc>=0.8){ const c=await exactCard(mine[0].n); if(c) return {card:c}; }
+  for(const a of alts.slice(0,4)){ const r=await getJSON(API+'/cards/named?fuzzy='+encodeURIComponent(a));
+    if(r.ok&&r.j&&r.j.object==='card'){ const ka=phon(a), kb=soundKey(r.j.name); if(closeTo(a,r.j.name)||1-lev(ka,kb)/Math.max(ka.length,kb.length,1)>=0.7) return {card:r.j}; }
+    await sleep(110); }
+  const cat=await loadCatalog(); if(!cat) return null; const top=bestBySound(alts,cat); if(!top.length) return null;
+  if(top[0].sc>=0.8&&(top.length<2||top[0].sc-top[1].sc>=0.05)){ const c=await exactCard(top[0].n); if(c) return {card:c}; }
+  return {choices:top.slice(0,4).map(t=>t.n),top:top[0].sc}; }
 
 /* ---------- deck and game (2 to 4 players) ---------- */
 const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End step'], PHKEY=['untap','upkeep','draw','main1','combat','main2','end'];
@@ -778,16 +835,16 @@ function listenAdd(dest,btn,loop){
   if(!SR){ toast('This browser cannot listen for card names. Type the name at the top, or use Chrome on Android.',true); return; }
   if(addRec){ addNext=addKey===String(dest)?null:()=>listenAdd(dest,document.querySelector('.sayadd[data-p="'+dest+'"]')||btn,loop); addLoop=false; try{ addRec.stop(); }catch(e){} return; }
   if(rec){ try{ rec.stop(); }catch(e){} }
-  stopSpeaking(); addKey=String(dest); addLoop=!!loop; let misses=0;
+  stopSpeaking(); loadCatalog(); addKey=String(dest); addLoop=!!loop; let misses=0;
   const find=()=>dest==='deck'?btn:(document.querySelector('.sayadd[data-p="'+dest+'"]')||btn);   // the field buttons are redrawn, so look the button up each time
   const idle=btn.querySelector('span').textContent;
   const show=on=>{ const b=find(); b.classList.toggle('live',on); b.querySelector('span').textContent=on?(loop?'Listening… tap to stop':'Listening…'):idle; };
   const finish=()=>{ addRec=null; addLoop=false; addKey=null; show(false); const n=addNext; addNext=null; if(n) n(); };
-  const start=()=>{ const r=new SR(); addRec=r; r.lang='en-US'; r.interimResults=false; r.maxAlternatives=3; let busy=false, ended=false, heard=false;
+  const start=()=>{ const r=new SR(); addRec=r; r.lang='en-US'; r.interimResults=false; r.maxAlternatives=5; let busy=false, ended=false, heard=false;
     const after=()=>{ if(!ended||busy) return; if(!heard) misses++; if(addLoop&&misses<3) start(); else { if(addLoop&&misses>=3) toast('I stopped listening because I did not hear a card name.'); finish(); } };
     r.onstart=()=>show(true);
     r.onresult=async e=>{ busy=true; heard=true; misses=0; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean); let card=null;
-      try{ for(const a of alts){ card=await fetchCard(a); if(card) break; } }
+      try{ const res=await resolveSpoken([...new Set(alts)]); card=res&&res.card?res.card:null; if(!card&&res&&res.choices&&res.top>=0.72) card=await exactCard(res.choices[0]); }
       catch(err){ toast('Could not reach the card database. Check your internet connection.',true); addLoop=false; busy=false; after(); return; }
       if(card){ if(dest==='deck') toast(addDeck(card)?'Added '+card.name+' to your deck.'+(loop?' Say the next card.':''):card.name+' is already in your deck.'); else addField(dest,card); }
       else toast('I heard "'+(alts[0]||'')+'" but found no card with that name. Say it again.',true);
@@ -860,7 +917,7 @@ $('event').onchange=()=>{ store.set('event',$('event').checked); applyEvent(); }
 applyEvent();
 
 drawRecent();
-window.CC={sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
+window.CC={phon,bestBySound,resolveSpoken,sayText,sayRun,speakable,cleanOCR,cleanSpoken,readFrame,lookup,phaseOf,phaseItems,watchItems,sayItem,addField,addDeck,setPhase,setPlayers,combatHit,get game(){return game},get deck(){return deck}};
 })();
 </script>
 </body>
