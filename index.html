@@ -637,17 +637,21 @@ async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumer
   catch(e){ $('scanTip').textContent='Could not switch cameras. Cancel and try again.'; } }
 function closeScan(){ clearTimeout(camCheck); $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
 $('cam').onclick=()=>openScan(null); $('scanClose').onclick=closeScan; $('camSwitch').onclick=switchCam;
+async function readFrame2(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return {name:cleanOCR(r.data.text),conf:r.data.confidence||0}; }
+async function scanName(v){        // up to three looks at the card; the first reading that is a real card wins
+  let best='';
+  for(let i=0;i<3;i++){ const r=await readFrame2(cropTitle(v));
+    if(r.name.length>=3&&r.conf>=45){ if(!best) best=r.name; const card=await fetchCard(r.name); if(card) return {card,name:r.name}; }
+    if(i<2){ $('scanTip').textContent='Still reading. Hold the card steady…'; await new Promise(ok=>setTimeout(ok,350)); } }
+  return {card:null,name:best}; }
 $('snap').onclick=async()=>{
   const v=$('video'); if(!v.videoWidth) return; $('snap').disabled=true; $('scanTip').textContent='Reading the name…';
-  try{ const name=await readFrame(cropTitle(v));
-    if(name.length<3){ $('scanTip').textContent='I could not read a name. Move closer, hold steady, and try again.'; $('snap').disabled=false; return; }
-    if(scanDest==='deck'){ let card=null; try{ card=await fetchCard(name); }catch(e){ $('scanTip').textContent='Could not reach the card database. Check your connection.'; $('snap').disabled=false; return; }
-      if(card){ const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Scan the next card, or tap Done.'; }
-      else $('scanTip').textContent='I read "'+name+'" but found no card. Try again, or tap Done and type it.';
-      $('snap').disabled=false; return; }
-    closeScan(); $('q').value=name; const ok=await lookup(name,true);
-    if(!ok&&$('sugg').hidden) status('I read "'+name+'" but found no card with that name. Fix the spelling above or scan again.',true);
-  }catch(e){ $('scanTip').textContent='The scanner could not start. Cancel and type or say the name.'; $('snap').disabled=false; }
+  let r; try{ r=await scanName(v); }
+  catch(e){ $('scanTip').textContent=window.Tesseract?'Could not reach the card database. Check your connection and try again.':'The scanner could not start. Cancel and type or say the name.'; $('snap').disabled=false; return; }
+  if($('scan').hidden) return;
+  if(!r.card){ $('scanTip').textContent=r.name?'I read "'+r.name+'" but that is not a card. Move closer, avoid glare, and try again.':'I could not read a name. Move closer, avoid glare, hold steady, and try again.'; $('snap').disabled=false; return; }
+  if(scanDest==='deck'){ const added=addDeck(r.card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+r.card.name+'. Scan the next card, or tap Done.'; $('snap').disabled=false; return; }
+  closeScan(); $('q').value=r.card.name; showCard(r.card,true);
 };
 async function fetchCard(name){     // a card, or null when nothing matches; throws when offline
   let r=await getJSON(API+'/cards/named?fuzzy='+encodeURIComponent(name));
