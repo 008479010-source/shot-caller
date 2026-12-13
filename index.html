@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shot Caller</title>
 <meta name="description" content="Reads Magic: The Gathering card effects out loud. Type, say, or scan a card name.">
-<meta name="theme-color" content="#161b22">
+<meta name="theme-color" content="#17122e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23161b22'/%3E%3Crect x='17' y='10' width='30' height='44' rx='4' fill='%23f1e7d0'/%3E%3Cpath d='M24 30h4l7-6v16l-7-6h-4z' fill='%23161b22'/%3E%3Cpath d='M38 26q4 6 0 12' stroke='%23161b22' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
+@font-face{font-family:"Bungee";src:url("vendor/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Rubik";src:url("vendor/fonts/rubik-latin-wght-normal.woff2") format("woff2");font-weight:300 900;font-display:swap}
 :root{
-  --bg:#161b22; --bg2:#1f2630; --line:#34404f; --ink:#eef1f4; --muted:#9aa7b5;
-  --paper:#f1e7d0; --paper-ink:#221a10; --paper-line:#cbb98f; --paper-muted:#6a5a3c;
-  --brass:#d9ae52; --brass-ink:#241a04; --go:#2f8f5b; --stop:#c2453d; --focus:#8fd0ff;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --serif:Georgia,"Times New Roman",serif;
+  --bg:#17122e; --bg2:#251d4a; --line:#41367a; --ink:#f5f2ff; --muted:#aba3d3;
+  --paper:#f7eed8; --paper-ink:#231a12; --paper-line:#d2c093; --paper-muted:#6d5b3a;
+  --brass:#ffc94d; --brass-ink:#2a1c00; --go:#2fbf8f; --stop:#ff5d52; --focus:#7fe3ff; --frame:#9aa3ad;
+  --sans:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --serif:Georgia,"Times New Roman",serif; --display:"Bungee","Rubik",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.45}
@@ -159,12 +161,67 @@ body.event .tabs{grid-template-columns:1fr}
 #imgview{align-items:center;justify-content:center;padding:16px}
 #imgview img{max-width:100%;max-height:100%;border-radius:14px}
 @media (prefers-reduced-motion:no-preference){ .way.live{animation:pulse 1.1s infinite} @keyframes pulse{50%{opacity:.65}} }
+
+/* ---------- look and feel ---------- */
+html,body{background:var(--bg)}
+body{background:radial-gradient(900px 420px at 50% -80px,#4a36a0 0%,rgba(74,54,160,0) 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg);background-attachment:scroll}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 #b3472f)}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 #b3472f;line-height:1}
+header p{margin-top:8px}
+#q{border-radius:14px;border-width:2px}
+.way,.addrow button,.tab,.plain,.pcount button,.phases button{font-family:var(--sans)}
+.way{border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .06s,box-shadow .06s}
+.way:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.big{box-shadow:0 5px 0 rgba(0,0,0,.4);transition:transform .06s,box-shadow .06s;font-family:var(--sans)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+#read,#nextPhase,#snap{background:linear-gradient(#ffd76a,#ffb92e);box-shadow:0 5px 0 #b3761a}
+#read:active,#nextPhase:active,#snap:active{box-shadow:0 1px 0 #b3761a}
+#read.playing{background:linear-gradient(#ff7a6e,#f0463b);box-shadow:0 5px 0 #a82a22;color:#fff}
+.eq{display:none}
+#read.playing .eq{display:inline-flex;gap:3px;align-items:flex-end;height:20px}
+.eq i{width:4px;height:100%;background:currentColor;border-radius:2px;transform-origin:bottom;transform:scaleY(.3)}
+#card{border:7px solid var(--frame);border-radius:18px;padding:12px;box-shadow:0 0 0 2px #0c0820,0 14px 34px rgba(0,0,0,.5);transition:box-shadow .25s,border-color .25s}
+body.speaking #card{box-shadow:0 0 0 2px #0c0820,0 0 30px var(--frame),0 14px 34px rgba(0,0,0,.5)}
+#card .top{background:color-mix(in srgb,var(--frame) 26%,#fffaf0);border:1.5px solid color-mix(in srgb,var(--frame) 60%,#3a2a12);border-radius:10px;padding:8px 11px;align-items:center}
+#card .type{background:color-mix(in srgb,var(--frame) 16%,#fffaf0);border:1px solid var(--paper-line);border-radius:8px;padding:5px 11px;margin:8px 0 10px;color:#4a3d24}
+#card .text{padding:2px 6px}
+#card .pt{display:table;margin:10px 0 0 auto;background:color-mix(in srgb,var(--frame) 26%,#fffaf0);border:1.5px solid color-mix(in srgb,var(--frame) 60%,#3a2a12);border-radius:10px;padding:3px 14px}
+.sym{background:#e4d7b2}
+.tabs{border-radius:14px}
+.tab.on,.pcount button.on,.phases button.on{font-weight:800}
+.turn{border-width:2px;border-color:var(--brass);background:linear-gradient(135deg,#2f2560,#251d4a)}
+.turn.opp{border-color:var(--stop);background:linear-gradient(135deg,#4a2238,#251d4a)}
+#phaseName{font-family:var(--display);font-weight:400;font-size:25px;letter-spacing:.02em}
+.pfield{background:rgba(37,29,74,.55)}
+.pfield.turnnow{border-width:2px;box-shadow:0 0 18px rgba(255,201,77,.18)}
+.alert{box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.chip.theirs{border-color:#a14a52}
+.way.live{background:#4a2030}
+body.event .eventbar{background:#3a2f12}
+@media (prefers-reduced-motion:no-preference){
+  #card.deal{animation:deal .32s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes deal{from{transform:translateY(22px) rotate(-2.5deg) scale(.95);opacity:0}to{transform:none;opacity:1}}
+  .chip{animation:pop .22s cubic-bezier(.2,.9,.3,1.4)}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+  #alerts .alert{animation:slide .25s ease-out both}
+  #alerts .alert:nth-child(2){animation-delay:.05s} #alerts .alert:nth-child(3){animation-delay:.1s} #alerts .alert:nth-child(n+4){animation-delay:.15s}
+  @keyframes slide{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+  #read.playing .eq i{animation:eq .5s ease-in-out infinite alternate}
+  .eq i:nth-child(2){animation-delay:.12s!important} .eq i:nth-child(3){animation-delay:.24s!important} .eq i:nth-child(4){animation-delay:.36s!important}
+  @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+  #phaseName.bump{animation:bump .3s ease-out}
+  @keyframes bump{from{transform:scale(1.25);color:var(--brass)}to{transform:none}}
+}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Shot Caller</h1>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffc94d"/><path d="M14 27v10h7l14 9V18l-14 9z" fill="#17122e"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" stroke="#17122e" stroke-width="4" stroke-linecap="round"/></svg>
+      <h1>Shot Caller</h1>
+    </div>
     <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
   </header>
 
@@ -198,7 +255,7 @@ body.event .tabs{grid-template-columns:1fr}
   <div class="actions" id="actions" hidden>
     <button class="big" id="read" type="button">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span id="readLabel">Read aloud</span>
+      <span id="readLabel">Read aloud</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
     <button class="big" id="show" type="button">Show big</button>
   </div>
@@ -254,6 +311,7 @@ body.event .tabs{grid-template-columns:1fr}
     <div class="opt"><label for="remind">Skip reminder text in brackets</label><input id="remind" type="checkbox"></div>
     <div class="opt"><label for="auto">Read as soon as a card is found</label><input id="auto" type="checkbox" checked></div>
     <div class="opt"><label for="announce">Announce each phase and its effects</label><input id="announce" type="checkbox" checked></div>
+    <div class="opt"><label for="chime">Play a chime before it speaks</label><input id="chime" type="checkbox" checked></div>
     <div class="opt" style="color:var(--muted);font-size:14px">Loudness follows your phone's media volume. Turn it up before the game.</div>
   </details>
 
@@ -357,6 +415,10 @@ function cardHTML(card){
       +(f.loyalty?'<p class="pt">Loyalty '+esc(f.loyalty)+'</p>':'')+(f.defense?'<p class="pt">Defense '+esc(f.defense)+'</p>':'')+'</div>';
   }).join('');
 }
+const FRAME={W:'#e9dfb6',U:'#3d8fe0',B:'#6b5a7a',R:'#e2553f',G:'#3aa765'};
+function frameOf(card){ let c=card.colors||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].colors); if(!c){ const m=(card.mana_cost||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].mana_cost)||'').toUpperCase(); c=['W','U','B','R','G'].filter(k=>m.includes(k)); }
+  return c.length>1?'#f0b93a':c.length===1?FRAME[c[0]]:/land/i.test(card.type_line||'')?'#b08d5b':'#9aa3ad'; }
+function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 function imageOf(card){ const u=card.image_uris||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].image_uris); return u?(u.normal||u.large||u.small):null; }
 
 let current=null;
@@ -365,6 +427,7 @@ function showCard(card,speakNow){
   current=card; stopSpeaking();
   $('card').innerHTML=cardHTML(card)+(imageOf(card)?'<button id="art" type="button">See the card picture</button>':'');
   const a=$('art'); if(a) a.onclick=()=>{ $('img').src=imageOf(card); $('img').alt=card.name; $('imgview').hidden=false; };
+  const ce=$('card'); ce.style.setProperty('--frame',frameOf(card)); ce.classList.remove('deal'); void ce.offsetWidth; ce.classList.add('deal');
   $('cardWrap').hidden=false; $('actions').hidden=false; $('addRow').hidden=false; status('');
   $('q').value=card.name; hideSugg();
   remember(card.name);
@@ -407,18 +470,23 @@ const synth=window.speechSynthesis; let queue=[], speaking=false, voices=[];
 function loadVoices(){ if(!synth) return; voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)); const sel=$('voice'), keep=store.get('voice','');
   sel.textContent=''; const d=document.createElement('option'); d.value=''; d.textContent='Phone default'; sel.append(d);
   voices.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.append(o); }); sel.value=voices.some(v=>v.name===keep)?keep:''; }
-function setPlaying(on){ speaking=on; $('read').classList.toggle('playing',on); $('readLabel').textContent=on?'Stop':'Read aloud'; }
-function stopSpeaking(){ queue=[]; if(synth) synth.cancel(); setPlaying(false); }
+function setPlaying(on){ speaking=on; $('read').classList.toggle('playing',on); document.body.classList.toggle('speaking',on); $('readLabel').textContent=on?'Stop':'Read aloud'; }
+let actx=null, chimeT=0;
+function chimeThen(go){ clearTimeout(chimeT); if(!$('chime').checked){ go(); return; }
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume();
+    [[660,0],[990,.11]].forEach(([f,at])=>{ const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+at; o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.28); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.3); });
+    chimeT=setTimeout(()=>{ if(speaking) go(); },380); }catch(e){ go(); } }
+function stopSpeaking(){ clearTimeout(chimeT); queue=[]; if(synth) synth.cancel(); setPlaying(false); }
 function next(){ if(!queue.length){ setPlaying(false); return; }
   const u=new SpeechSynthesisUtterance(queue.shift()); const v=voices.find(x=>x.name===$('voice').value); if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-US';
   u.rate=+$('rate').value; u.volume=1; u.onend=next; u.onerror=e=>{ if(e.error==='interrupted'||e.error==='canceled') return; next(); }; synth.speak(u); }
-function sayList(list){ if(!synth||!list.length) return; stopSpeaking(); queue=list.slice(); setPlaying(true); next(); }
+function sayList(list){ if(!synth||!list.length) return; stopSpeaking(); queue=list.slice(); setPlaying(true); chimeThen(next); }
 function speak(){ if(!current) return; if(!synth){ status('This browser cannot read aloud. Use "Show big" so your opponent can read the card.',true); return; }
-  stopSpeaking(); queue=speakable(current,{what:$('what').value,skipReminder:$('remind').checked}); setPlaying(true); next(); }
+  stopSpeaking(); queue=speakable(current,{what:$('what').value,skipReminder:$('remind').checked}); setPlaying(true); chimeThen(next); }
 $('read').onclick=()=>{ speaking?stopSpeaking():speak(); };
 if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
 [['voice','voice'],['rate','rate'],['what','what']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null&&id!=='voice') el.value=v; el.addEventListener('change',()=>store.set(k,el.value)); });
-[['remind','remind'],['auto','auto'],['announce','announce']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null) el.checked=v; el.addEventListener('change',()=>store.set(k,el.checked)); });
+[['remind','remind'],['auto','auto'],['announce','announce'],['chime','chime']].forEach(([id,k])=>{ const el=$(id); const v=store.get(k,null); if(v!==null) el.checked=v; el.addEventListener('change',()=>store.set(k,el.checked)); });
 
 /* ---------- show big, card picture ---------- */
 $('show').onclick=()=>{ if(!current) return; $('bigbody').innerHTML=cardHTML(current); $('bigview').hidden=false; $('bigview').scrollTop=0; };
@@ -499,7 +567,7 @@ function loadGame(){ const g=store.get('game',null); if(!g) return freshGame(2);
   return freshGame(2); }
 let deck=store.get('deck',[]), game=loadGame();
 function trim(c){ const f=x=>({name:x.name,mana_cost:x.mana_cost,type_line:x.type_line,oracle_text:x.oracle_text,power:x.power,toughness:x.toughness,loyalty:x.loyalty,defense:x.defense});
-  const o=f(c); if(c.card_faces&&c.card_faces.length&&c.oracle_text===undefined) o.card_faces=c.card_faces.map(f); const img=imageOf(c); if(img) o.image_uris={normal:img}; return o; }
+  const o=f(c); if(c.colors) o.colors=c.colors; if(c.card_faces&&c.card_faces.length&&c.oracle_text===undefined) o.card_faces=c.card_faces.map(x=>Object.assign(f(x),x.colors?{colors:x.colors}:{})); const img=imageOf(c); if(img) o.image_uris={normal:img}; return o; }
 function abilities(card){ const out=[]; faces(card).forEach(f=>(f.oracle_text||'').split('\n').forEach(l=>{ l=l.trim(); if(l) out.push(l); })); return out; }
 function phaseOf(line){           // which phase an ability triggers in, and on whose turn
   const m=line.match(/at the beginning of (?:the )?(your|each player's|each opponent's|each of your|each|that player's|their)?\s*(?:next )?(upkeep|draw step|precombat main phase|first main phase|postcombat main phase|second main phase|combat|declare attackers step|end step)s?( on your turn)?/i);
@@ -579,13 +647,14 @@ function setPlayers(n){ const cur=game.players.length; if(n===cur) return;
   if(game.players.length>2&&game.players[1].name==='Opponent') game.players[1].name='Opponent 1';
   saveGame(); drawGame(); }
 function setPhase(i,turn,quietly){ game.phase=i; game.turn=turn; saveGame(); drawGame();
+  if(!quietly){ buzz(15); const pn=$('phaseName'); pn.classList.remove('bump'); void pn.offsetWidth; pn.classList.add('bump'); }
   if(quietly||!$('announce').checked) return; const who=turn===0?'Your ':poss(pname(turn))+' ';
   sayList([who+PHSAY[i]+'.'].concat(phaseItems(game).map(sayItem))); }
 $('nextPhase').onclick=()=>{ if(game.phase===PH.length-1) setPhase(0,(game.turn+1)%game.players.length); else setPhase(game.phase+1,game.turn); };
 $('switchTurn').onclick=()=>setPhase(0,(game.turn+1)%game.players.length);
 $('newGame').onclick=()=>{ const b=$('newGame'), idle='New game (clear every field)'; if(b.dataset.sure){ game.players.forEach(p=>{ p.cards=[]; }); game.turn=0; game.phase=0; saveGame(); drawGame(); stopSpeaking(); delete b.dataset.sure; b.textContent=idle; }
   else { b.dataset.sure='1'; b.textContent='Tap again to clear every field'; setTimeout(()=>{ delete b.dataset.sure; b.textContent=idle; },4000); } };
-function addField(pi,card){ if(!game.players[pi]) return; game.players[pi].cards.push({card:trim(card)}); saveGame(); drawGame(); toast('Added '+card.name+(pi===0?' to your field.':' to '+poss(pname(pi))+' field.')); }
+function addField(pi,card){ if(!game.players[pi]) return; buzz(25); game.players[pi].cards.push({card:trim(card)}); saveGame(); drawGame(); toast('Added '+card.name+(pi===0?' to your field.':' to '+poss(pname(pi))+' field.')); }
 function addDeck(card){ if(deck.some(d=>d.card.name===card.name)) return false; deck.push({card:trim(card)}); deck.sort((a,b)=>a.card.name.localeCompare(b.card.name)); store.set('deck',deck); drawDeck(); return true; }
 function drawDeckPick(){ const pick=$('deckPick'); if(!pick) return; pick.textContent=''; deck.forEach(d=>{ const c=document.createElement('span'); c.className='chip'; const b=document.createElement('button'); b.type='button'; b.textContent='+ '+d.card.name; b.onclick=()=>addField(0,d.card); c.append(b); pick.append(c); });
   if(!deck.length) pick.append(quiet('Your deck is empty. Open the "My deck" tab to load it.')); }
