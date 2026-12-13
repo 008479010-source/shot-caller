@@ -11,9 +11,10 @@
 @font-face{font-family:"Bungee";src:url("vendor/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Rubik";src:url("vendor/fonts/rubik-latin-wght-normal.woff2") format("woff2");font-weight:300 900;font-display:swap}
 :root{
-  --bg:#17122e; --bg2:#251d4a; --line:#41367a; --ink:#f5f2ff; --muted:#aba3d3;
+  --bg:#17122e; --bgB:var(--bg); --a1:#ffc94d; --a2:#ffb92e; --a3:#b3472f; --glow:#4a36a0;
+  --bg2:color-mix(in srgb,var(--bg) 90%,#fff); --line:color-mix(in srgb,var(--bg) 72%,#fff); --ink:#f5f2ff; --muted:color-mix(in srgb,var(--bg) 32%,#e4e0f5);
   --paper:#f7eed8; --paper-ink:#231a12; --paper-line:#d2c093; --paper-muted:#6d5b3a;
-  --brass:#ffc94d; --brass-ink:#2a1c00; --go:#2fbf8f; --stop:#ff5d52; --focus:#7fe3ff; --frame:#9aa3ad;
+  --brass:var(--a1); --brass-ink:#1c1405; --go:#2fbf8f; --stop:#ff5d52; --focus:#7fe3ff; --frame:#9aa3ad;
   --sans:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --serif:Georgia,"Times New Roman",serif; --display:"Bungee","Rubik",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
@@ -164,10 +165,10 @@ body.event .tabs{grid-template-columns:1fr}
 
 /* ---------- look and feel ---------- */
 html,body{background:var(--bg)}
-body{background:radial-gradient(900px 420px at 50% -80px,#4a36a0 0%,rgba(74,54,160,0) 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg);background-attachment:scroll}
+body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(165deg,var(--bg) 30%,var(--bgB) 100%);background-attachment:scroll}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 #b3472f)}
-header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 #b3472f;line-height:1}
+.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 var(--a3);line-height:1}
 header p{margin-top:8px}
 #q{border-radius:14px;border-width:2px}
 .way,.addrow button,.tab,.plain,.pcount button,.phases button{font-family:var(--sans)}
@@ -175,8 +176,8 @@ header p{margin-top:8px}
 .way:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 .big{box-shadow:0 5px 0 rgba(0,0,0,.4);transition:transform .06s,box-shadow .06s;font-family:var(--sans)}
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
-#read,#nextPhase,#snap{background:linear-gradient(#ffd76a,#ffb92e);box-shadow:0 5px 0 #b3761a}
-#read:active,#nextPhase:active,#snap:active{box-shadow:0 1px 0 #b3761a}
+#read,#nextPhase,#snap{background:linear-gradient(120deg,var(--a1),var(--a2));box-shadow:0 5px 0 color-mix(in srgb,var(--a2) 58%,#000)}
+#read:active,#nextPhase:active,#snap:active{box-shadow:0 1px 0 color-mix(in srgb,var(--a2) 58%,#000)}
 #read.playing{background:linear-gradient(#ff7a6e,#f0463b);box-shadow:0 5px 0 #a82a22;color:#fff}
 .eq{display:none}
 #read.playing .eq{display:inline-flex;gap:3px;align-items:flex-end;height:20px}
@@ -190,15 +191,21 @@ body.speaking #card{box-shadow:0 0 0 2px #0c0820,0 0 30px var(--frame),0 14px 34
 .sym{background:#e4d7b2}
 .tabs{border-radius:14px}
 .tab.on,.pcount button.on,.phases button.on{font-weight:800}
-.turn{border-width:2px;border-color:var(--brass);background:linear-gradient(135deg,#2f2560,#251d4a)}
-.turn.opp{border-color:var(--stop);background:linear-gradient(135deg,#4a2238,#251d4a)}
+.turn{border-width:2px;border-color:var(--brass);background:linear-gradient(135deg,color-mix(in srgb,var(--bg2) 86%,var(--a2)),var(--bg2))}
+.turn.opp{border-color:var(--stop);background:linear-gradient(135deg,color-mix(in srgb,var(--bg2) 76%,var(--stop)),var(--bg2))}
 #phaseName{font-family:var(--display);font-weight:400;font-size:25px;letter-spacing:.02em}
-.pfield{background:rgba(37,29,74,.55)}
+.pfield{background:color-mix(in srgb,var(--bg2) 55%,transparent)}
 .pfield.turnnow{border-width:2px;box-shadow:0 0 18px rgba(255,201,77,.18)}
 .alert{box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .chip.theirs{border-color:#a14a52}
 .way.live{background:#4a2030}
 body.event .eventbar{background:#3a2f12}
+.themebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.swatches{display:flex;gap:10px}
+.sw{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--a1)}
+.sw.on::after{content:attr(data-n);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 15px var(--sans);color:#111;text-shadow:0 0 3px #fff}
+#themeName{color:var(--muted);font-size:14px;flex:1 1 120px}
 @media (prefers-reduced-motion:no-preference){
   #card.deal{animation:deal .32s cubic-bezier(.2,.9,.3,1.2)}
   @keyframes deal{from{transform:translateY(22px) rotate(-2.5deg) scale(.95);opacity:0}to{transform:none;opacity:1}}
@@ -219,7 +226,7 @@ body.event .eventbar{background:#3a2f12}
 <main>
   <header>
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffc94d"/><path d="M14 27v10h7l14 9V18l-14 9z" fill="#17122e"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" stroke="#17122e" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
       <h1>Shot Caller</h1>
     </div>
     <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
@@ -301,6 +308,15 @@ body.event .eventbar{background:#3a2f12}
     </div>
     <div id="deckList"></div>
     <button class="plain" id="deckClear" type="button">Clear my deck</button>
+  </section>
+
+  <section aria-label="Your colors">
+    <h2>Your colors</h2>
+    <div class="themebar">
+      <div class="swatches" id="swatches"></div>
+      <span id="themeName">Pick one or two.</span>
+      <button class="plain" id="themeReset" type="button">Default</button>
+    </div>
   </section>
 
   <details id="settings">
@@ -699,6 +715,21 @@ $('deckClear').onclick=()=>{ if($('deckClear').dataset.sure){ deck=[]; store.set
 function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); }
 $('tabGame').onclick=()=>tab('game'); $('tabDeck').onclick=()=>tab('deck');
 drawGame(); drawDeck();
+
+/* ---------- your colors ---------- */
+const TH={W:{n:'White',sw:'#f3e6b3',bg:'#2b2718',a:'#f7e9b0'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'}};
+function applyTheme(){ const t=(store.get('theme',[])||[]).filter(k=>TH[k]).slice(0,2), r=document.documentElement.style, keys=['--bg','--bgB','--a1','--a2','--a3','--glow'];
+  if(!t.length) keys.forEach(k=>r.removeProperty(k));
+  else { const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;
+    r.setProperty('--bg',c1.bg); r.setProperty('--bgB',two?c2.bg:c1.bg); r.setProperty('--a1',c1.a); r.setProperty('--a2',two?c2.a:'color-mix(in srgb,'+c1.a+' 72%,#fff)');
+    r.setProperty('--a3','color-mix(in srgb,'+c2.a+' 48%,#000)'); r.setProperty('--glow','color-mix(in srgb,'+c2.a+' 42%,'+c1.bg+')'); }
+  const meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.content=t.length?TH[t[0]].bg:'#17122e';
+  const box=$('swatches'); box.textContent=''; Object.keys(TH).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='sw'+(t.includes(k)?' on':''); b.style.background=TH[k].sw; b.dataset.n=t.includes(k)?t.indexOf(k)+1:''; b.dataset.k=k;
+    b.setAttribute('aria-label',TH[k].n+(t.includes(k)?', selected':'')); b.setAttribute('aria-pressed',t.includes(k));
+    b.onclick=()=>{ let n=t.slice(); if(n.includes(k)) n=n.filter(x=>x!==k); else { n.push(k); if(n.length>2) n.shift(); } store.set('theme',n); applyTheme(); buzz(15); }; box.append(b); });
+  $('themeName').textContent=t.length?t.map(k=>TH[k].n).join(' + ')+(t.length>1?'. The first sets the background.':'. Add a second color if you like.'):'Pick one or two.'; }
+$('themeReset').onclick=()=>{ store.set('theme',[]); applyTheme(); };
+applyTheme();
 
 /* ---------- event mode: card reading only ---------- */
 function applyEvent(){ const on=$('event').checked; document.body.classList.toggle('event',on);
