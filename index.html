@@ -113,6 +113,12 @@ footer a{color:var(--muted)}
 .drow .nm{flex:1;min-width:0;background:none;border:0;text-align:left;padding:9px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drow .mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;font-size:14px;font-weight:600;flex:none}
 
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#toast.bad{background:#ffd9d5;color:#5a1712}
+.sayadd{display:inline-flex;align-items:center;gap:6px}
+.sayadd svg{width:16px;height:16px}
+.sayadd.live{border-color:var(--stop);color:#ffb3ac}
+
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -198,20 +204,28 @@ footer a{color:var(--muted)}
     <div id="alerts"></div>
     <h2>Your field</h2>
     <div class="chips" id="mine"></div>
+    <button class="plain sayadd" id="sayMine" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Say a card to add it</span></button>
     <details id="fromDeck"><summary>Add from my deck</summary><div class="chips" id="deckPick" style="padding-bottom:12px"></div></details>
     <h2>Opponent's field</h2>
     <div class="chips" id="theirs"></div>
+    <button class="plain sayadd" id="sayTheirs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Say a card to add it</span></button>
     <h2>Watch for</h2>
     <div class="watch" id="watch"></div>
     <button class="plain" id="newGame" type="button">New game (clear both fields)</button>
   </section>
 
   <section id="deck" aria-label="My deck" hidden>
-    <p class="quiet">Load your cards before the game. During the game, each one is a tap away under "Add from my deck."</p>
-    <button class="way" id="deckScan" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-      <span>Scan cards into my deck</span>
-    </button>
+    <p class="quiet">Load your cards before the game by saying their names or scanning them. During the game, each one is a tap away under "Add from my deck."</p>
+    <div class="ways">
+      <button class="way" id="deckSay" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span>Say cards</span>
+      </button>
+      <button class="way" id="deckScan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>Scan cards</span>
+      </button>
+    </div>
     <div id="deckList"></div>
     <button class="plain" id="deckClear" type="button">Clear my deck</button>
   </section>
@@ -246,6 +260,8 @@ footer a{color:var(--muted)}
   <div id="bigbody"></div>
   <div class="bar"><button class="big ghost" id="bigClose" type="button">Close</button></div>
 </div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <div class="over" id="imgview" hidden><img id="img" alt=""></div>
 
@@ -509,7 +525,7 @@ $('nextPhase').onclick=()=>{ if(game.phase===PH.length-1) setPhase(0,game.turn==
 $('switchTurn').onclick=()=>setPhase(0,game.turn==='me'?'opp':'me');
 $('newGame').onclick=()=>{ if($('newGame').dataset.sure){ game={mine:[],theirs:[],turn:'me',phase:0}; saveGame(); drawGame(); stopSpeaking(); delete $('newGame').dataset.sure; $('newGame').textContent='New game (clear both fields)'; }
   else { $('newGame').dataset.sure='1'; $('newGame').textContent='Tap again to clear both fields'; setTimeout(()=>{ delete $('newGame').dataset.sure; $('newGame').textContent='New game (clear both fields)'; },4000); } };
-function addField(side,card){ game[side].push({card:trim(card)}); saveGame(); drawGame(); status('Added '+card.name+(side==='mine'?' to your field.':" to your opponent's field.")); }
+function addField(side,card){ game[side].push({card:trim(card)}); saveGame(); drawGame(); toast('Added '+card.name+(side==='mine'?' to your field.':" to your opponent's field.")); }
 function addDeck(card){ if(deck.some(d=>d.card.name===card.name)) return false; deck.push({card:trim(card)}); deck.sort((a,b)=>a.card.name.localeCompare(b.card.name)); store.set('deck',deck); drawDeck(); return true; }
 function drawDeck(){ $('deckCount').textContent=deck.length?'('+deck.length+')':'';
   const list=$('deckList'); list.textContent=''; deck.forEach((d,i)=>{ const r=document.createElement('div'); r.className='drow';
@@ -522,8 +538,35 @@ function drawDeck(){ $('deckCount').textContent=deck.length?'('+deck.length+')':
   if(!deck.length) pick.append(quiet('Your deck is empty. Open the "My deck" tab to load it.')); }
 $('toMine').onclick=()=>{ if(current) addField('mine',current); };
 $('toTheirs').onclick=()=>{ if(current) addField('theirs',current); };
-$('toDeck').onclick=()=>{ if(current) status(addDeck(current)?'Saved '+current.name+' to your deck.':current.name+' is already in your deck.'); };
+$('toDeck').onclick=()=>{ if(current) toast(addDeck(current)?'Saved '+current.name+' to your deck.':current.name+' is already in your deck.'); };
 $('deckScan').onclick=()=>openScan('deck');
+let toastT=0;
+function toast(msg,bad){ const t=$('toast'); t.textContent=msg; t.classList.toggle('bad',!!bad); t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ t.hidden=true; },3600); }
+/* say a card name and it is added straight away; in the deck it keeps listening for the next one */
+let addRec=null, addLoop=false, addBtn=null, addNext=null;
+function listenAdd(dest,btn,loop){
+  if(!SR){ toast('This browser cannot listen for card names. Type the name at the top, or use Chrome on Android.',true); return; }
+  if(addRec){ addNext=addBtn===btn?null:()=>listenAdd(dest,btn,loop); addLoop=false; try{ addRec.stop(); }catch(e){} return; }
+  addBtn=btn;
+  if(rec){ try{ rec.stop(); }catch(e){} }
+  stopSpeaking(); addLoop=!!loop; const lab=btn.querySelector('span'), idle=lab.textContent; let misses=0;
+  const finish=()=>{ addRec=null; addLoop=false; btn.classList.remove('live'); lab.textContent=idle; const n=addNext; addNext=null; if(n) n(); };
+  const start=()=>{ const r=new SR(); addRec=r; r.lang='en-US'; r.interimResults=false; r.maxAlternatives=3; let busy=false, ended=false, heard=false;
+    const after=()=>{ if(!ended||busy) return; if(!heard) misses++; if(addLoop&&misses<3) start(); else { if(addLoop&&misses>=3) toast('I stopped listening because I did not hear a card name.'); finish(); } };
+    r.onstart=()=>{ btn.classList.add('live'); lab.textContent=loop?'Listening… tap to stop':'Listening…'; };
+    r.onresult=async e=>{ busy=true; heard=true; misses=0; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean); let card=null;
+      try{ for(const a of alts){ card=await fetchCard(a); if(card) break; } }
+      catch(err){ toast('Could not reach the card database. Check your internet connection.',true); addLoop=false; busy=false; after(); return; }
+      if(card){ if(dest==='deck') toast(addDeck(card)?'Added '+card.name+' to your deck.'+(loop?' Say the next card.':''):card.name+' is already in your deck.'); else addField(dest,card); }
+      else toast('I heard "'+(alts[0]||'')+'" but found no card with that name. Say it again.',true);
+      busy=false; after(); };
+    r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ addLoop=false; toast('The microphone is blocked. Allow it in your browser settings, or type the name.',true); } };
+    r.onend=()=>{ ended=true; after(); };
+    try{ r.start(); }catch(e){ finish(); toast('Listening did not start. Try again.',true); } };
+  start(); }
+$('deckSay').onclick=()=>listenAdd('deck',$('deckSay'),true);
+$('sayMine').onclick=()=>listenAdd('mine',$('sayMine'),false);
+$('sayTheirs').onclick=()=>listenAdd('theirs',$('sayTheirs'),false);
 $('deckClear').onclick=()=>{ if($('deckClear').dataset.sure){ deck=[]; store.set('deck',deck); drawDeck(); delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; }
   else { $('deckClear').dataset.sure='1'; $('deckClear').textContent='Tap again to clear your deck'; setTimeout(()=>{ delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; },4000); } };
 function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); }
