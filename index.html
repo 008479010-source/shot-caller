@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#17122e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23161b22'/%3E%3Crect x='17' y='10' width='30' height='44' rx='4' fill='%23f1e7d0'/%3E%3Cpath d='M24 30h4l7-6v16l-7-6h-4z' fill='%23161b22'/%3E%3Cpath d='M38 26q4 6 0 12' stroke='%23161b22' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='#17122e'/%3E%3Cg%20transform='rotate%28-12%2024%2034%29'%3E%3Crect%20x='7'%20y='11'%20width='31'%20height='44'%20rx='5'%20fill='#ffc94d'%20stroke='#b3472f'%20stroke-width='3'/%3E%3Crect%20x='12.5'%20y='17'%20width='20'%20height='15'%20rx='2'%20fill='#17122e'%20opacity='.8'/%3E%3Cpath%20d='M13%2038h19M13%2044h13'%20stroke='#17122e'%20stroke-width='3.2'%20stroke-linecap='round'/%3E%3C/g%3E%3Cpath%20d='M45%2023q6%209%200%2018M51.5%2017q10%2015%200%2030'%20fill='none'%20stroke='#ffb92e'%20stroke-width='4.5'%20stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Bungee";src:url("vendor/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Orbitron";src:url("vendor/fonts/orbitron-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
@@ -273,7 +273,7 @@ body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transpar
 @keyframes nbglow{0%,100%{filter:drop-shadow(0 0 4px var(--brass))}50%{filter:drop-shadow(0 0 14px var(--brass))}}
 .newshead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .newshead #newsBack{padding:8px 12px;font-size:14px}
-.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
+.logo{width:52px;height:52px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
 header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 var(--a3);line-height:1}
 header p{margin-top:8px}
 #q{border-radius:14px;border-width:2px}
@@ -366,8 +366,14 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 [data-style="seas"] :is(.turn,.pfield){border-style:dashed;border-width:2px}
 /* two colors picked: both colors share the screen instead of the first one taking over */
 :root[data-duo]{--mixAt:0%;--line:color-mix(in srgb,color-mix(in srgb,var(--a1) 50%,var(--a2)) 34%,var(--bg));--bg2:color-mix(in srgb,color-mix(in srgb,var(--bg) 50%,var(--bgB)) 86%,#fff)}
+:root header h1{background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%) 160% 0/300% 100% no-repeat,linear-gradient(180deg,color-mix(in srgb,var(--a1) 30%,#fff) 0%,var(--a1) 47%,color-mix(in srgb,var(--a1) 55%,var(--a2)) 53%,var(--a2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.55)) drop-shadow(3px 3px 0 var(--a3)) drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+@media (prefers-reduced-motion:no-preference){ :root header h1{animation:shine 6s ease-in-out 1.2s infinite} }
+@keyframes shine{0%,70%{background-position:160% 0,0 0}100%{background-position:-60% 0,0 0}}
+:root[data-style="comic"] header h1{filter:drop-shadow(0 0 1px #000) drop-shadow(4px 4px 0 #000)}
+:root[data-style="starship"] header h1{filter:drop-shadow(0 0 10px var(--a1)) drop-shadow(0 0 2px var(--a1))}
+:root[data-style="bloom"] header h1{background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%) 160% 0/300% 100% no-repeat,linear-gradient(180deg,color-mix(in srgb,var(--a1) 80%,#7a1f55) 0%,var(--a1) 45%,color-mix(in srgb,var(--a2) 85%,#3b1f6b) 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(2px 2px 0 #fff) drop-shadow(3px 3px 0 color-mix(in srgb,var(--a1) 55%,#fff))}
 :root[data-duo] header h1{background:linear-gradient(90deg,var(--a1) 15%,var(--a2) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(3px 3px 0 var(--a3))}
-:root[data-duo] .logo circle{fill:url(#duoGrad)!important}
+:root[data-duo] .logo .cardf{fill:url(#duoGrad)!important}
 :root[data-duo] :is(.way,.phrase,.tab,.pfield,.eventbar),:root[data-duo] #q{border-color:transparent;background:linear-gradient(var(--tile),var(--tile)) padding-box,linear-gradient(120deg,var(--a1),var(--a2)) border-box}
 :root[data-duo]{--t1:color-mix(in srgb,var(--bg2) 88%,var(--a1));--t2:color-mix(in srgb,var(--bg2) 88%,var(--a2))}
 :root[data-duo] :where(.way,.phrase,.tab,.eventbar),:root[data-duo] #q{--tile:var(--t1)}
@@ -402,7 +408,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 <main>
   <header>
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="duoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="duoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><g transform="rotate(-12 24 34)"><rect class="cardf" x="7" y="11" width="31" height="44" rx="5" style="fill:var(--a1);stroke:var(--a3)" stroke-width="3"/><rect x="12.5" y="17" width="20" height="15" rx="2" style="fill:var(--bg)" opacity=".8"/><path d="M13 38h19M13 44h13" style="stroke:var(--bg)" stroke-width="3.2" stroke-linecap="round"/></g><path d="M45 23q6 9 0 18M51.5 17q10 15 0 30" fill="none" style="stroke:var(--a2)" stroke-width="4.5" stroke-linecap="round"/></svg>
       <h1>Shot Caller</h1>
       <button type="button" class="newsbtn" id="newsBtn" aria-label="Game news and buying cards"><span class="nb"><svg id="newsIcon" viewBox="0 0 32 32" aria-hidden="true"></svg></span><span class="nl">News</span></button>
     </div>
@@ -1413,9 +1419,9 @@ function buyUrl(q){ const u='https://www.tcgplayer.com/search/'+(OPM?'one-piece-
 function linkCard(icon,title,sub,url,local){ const a=document.createElement('a'); a.className='linkcard'+(local?' local':''); a.href=url; a.target='_blank'; a.rel='noopener';
   a.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[icon]+'</svg></span><span><b></b><small></small></span><span class="go" aria-hidden="true">↗</span>';
   a.querySelector('b').textContent=title; a.querySelector('small').textContent=sub; return a; }
-const NEWSICON=OPM?      // a ship's wheel for One Piece, a spellbook with a spark for Magic (simple drawings of our own)
-  '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M6.8 6.8l3.5 3.5M21.7 21.7l3.5 3.5M6.8 25.2l3.5-3.5M21.7 10.3l3.5-3.5"/></g><g fill="currentColor"><circle cx="16" cy="2.6" r="1.8"/><circle cx="16" cy="29.4" r="1.8"/><circle cx="2.6" cy="16" r="1.8"/><circle cx="29.4" cy="16" r="1.8"/></g>':
-  '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9c4-2 8-2 11 1 3-3 7-3 11-1v16c-4-2-8-2-11 1-3-3-7-3-11-1z"/><path d="M16 10v16"/></g><path fill="currentColor" d="M23 2.5l1.1 2.9 2.9 1.1-2.9 1.1L23 10.5l-1.1-2.9L19 6.5l2.9-1.1zM9 3.5l.8 1.9 1.9.8-1.9.8L9 8.9l-.8-1.9-1.9-.8 1.9-.8z"/>';
+const NEWSICON=OPM?      // a waving pirate flag for One Piece, five colored dots for Magic (simple drawings of our own, not the games' logos)
+  '<path d="M7 4v25" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M8 5c5-2 9 2 14 0s5-1 6 0v13c-1-1-2-2-6 0s-9-2-14 0z" fill="currentColor"/><g fill="none" stroke="var(--brass)" stroke-width="1.6" stroke-linecap="round"><circle cx="17.5" cy="10.5" r="3"/><path d="M13 15l9 4M22 15l-9 4"/></g><g fill="var(--brass)"><circle cx="16.4" cy="10.4" r=".8"/><circle cx="18.6" cy="10.4" r=".8"/></g>':
+  '<circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="1.6"><circle cx="16" cy="7.6" r="3.6" fill="#fbf8ef"/><circle cx="24" cy="13.4" r="3.6" fill="#3d8fe0"/><circle cx="21" cy="22.8" r="3.6" fill="#2b2530"/><circle cx="11" cy="22.8" r="3.6" fill="#e2553f"/><circle cx="8" cy="13.4" r="3.6" fill="#3aa765"/></g>';
 $('newsIcon').innerHTML=NEWSICON;
 function openNews(){ tab('news'); $('newsBtn').classList.add('on'); $('news').scrollIntoView({behavior:'smooth',block:'start'}); }
 $('newsBtn').onclick=()=>{ if(!$('news').hidden){ tab('game'); $('newsBtn').classList.remove('on'); return; } openNews(); };
@@ -1425,7 +1431,7 @@ function drawNews(){ $('newsHead').textContent=(OPM?'One Piece':'Magic: The Gath
   const bl=$('buyLinks'); bl.textContent='';
   if(current) bl.append(linkCard('cart','Buy '+current.name,'Compare prices from many sellers on TCGplayer',buyUrl(current.name)));
   bl.append(linkCard('cart','Shop '+(OPM?'One Piece':'Magic')+' cards','Singles, boosters and decks on TCGplayer',buyUrl('')));
-  bl.append(linkCard('store','Black Mana Market','Support your local game store in Apple Valley','https://www.blackmanamarket.com/',true));
+  bl.append(OPM?linkCard('store','Find a store near you','Bandai\u2019s official finder for One Piece stores and events','https://www.bandai-tcg-plus.com/',true):linkCard('store','Find a store near you','Wizards\u2019 official finder for Magic stores and events','https://locator.wizards.com/',true));
   $('buyNote').textContent=TCGP_AFF?'Shot Caller may earn a small commission from TCGplayer links. It costs you nothing extra and helps keep the app free.':'Links open in your browser.'; }
 
 /* ---------- which card game ---------- */
