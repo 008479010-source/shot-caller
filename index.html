@@ -15,6 +15,7 @@
 @font-face{font-family:"Bangers";src:url("vendor/fonts/bangers-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Cinzel";src:url("vendor/fonts/cinzel-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Pirata One";src:url("vendor/fonts/pirata-one-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Fredoka";src:url("vendor/fonts/fredoka-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:"Rubik";src:url("vendor/fonts/rubik-latin-wght-normal.woff2") format("woff2");font-weight:300 900;font-display:swap}
 :root{
   --bg:#17122e; --bgB:var(--bg); --a1:#ffc94d; --a2:#ffb92e; --a3:#b3472f; --glow:#4a36a0;
@@ -301,6 +302,24 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 [data-style="spellbook"] #phaseName{font-size:24px;letter-spacing:.06em}
 [data-style="spellbook"] :is(.turn,.pfield,#q,.eventbar,details){border-style:double;border-width:4px;border-radius:6px}
 [data-style="spellbook"] :is(.way,.big,.addrow button,.tabs){border-radius:6px}
+/* Sweet Bloom: a light, soft pink and lavender style with rounded letters, flowers and hearts */
+:root[data-style="bloom"]{--display:"Fredoka","Rubik",sans-serif;--sans:"Fredoka","Rubik",system-ui,sans-serif;--ink:#4a2346;--muted:#87597f;--bg2:color-mix(in srgb,var(--bg) 35%,#fff);--line:color-mix(in srgb,var(--a1) 45%,#fff);
+  --paper:#fffafd;--paper-ink:#3b1f38;--paper-line:#f6c6dc;--paper-muted:#8a5f86;--brass-ink:var(--bink,#3d0f2b);--focus:#a98bff}
+[data-style="bloom"] body:not(.hasphoto){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23ff8fc4' fill-opacity='.16'%3E%3Cpath d='M20 30c-4-6-14-3-12 4 1 4 12 11 12 11s11-7 12-11c2-7-8-10-12-4z'/%3E%3Cpath d='M86 80c-3-4-10-2-9 3 1 3 9 8 9 8s8-5 9-8c1-5-6-7-9-3z'/%3E%3C/g%3E%3Cg fill='%23a98bff' fill-opacity='.18'%3E%3Ccircle cx='92' cy='24' r='3'/%3E%3Ccircle cx='100' cy='24' r='3'/%3E%3Ccircle cx='96' cy='18' r='3'/%3E%3Ccircle cx='96' cy='30' r='3'/%3E%3Ccircle cx='30' cy='96' r='2.4'/%3E%3Ccircle cx='36' cy='96' r='2.4'/%3E%3Ccircle cx='33' cy='91' r='2.4'/%3E%3Ccircle cx='33' cy='101' r='2.4'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 120px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) 0%,var(--bgB) 100%);background-attachment:fixed}
+[data-style="bloom"] header h1{font-weight:700;font-size:clamp(34px,10vw,46px);letter-spacing:.01em;color:var(--a1);text-shadow:3px 3px 0 #fff,5px 5px 0 var(--a3)}
+[data-style="bloom"] #phaseName{font-weight:700;font-size:28px}
+[data-style="bloom"] :is(.way,.big,#q,.turn,.pfield,.alert,.eventbar,details,.tabs,.addrow button,.plain,.drow,.phrase,.gamepick,.stylebtn){border-radius:22px}
+[data-style="bloom"] :is(.big,.way,.phrase,.addrow button){box-shadow:0 4px 0 color-mix(in srgb,var(--a1) 35%,transparent)}
+[data-style="bloom"] body.event .eventbar{background:color-mix(in srgb,var(--a1) 22%,#fff)}
+[data-style="bloom"] #card{border:6px double var(--frame);border-radius:28px;box-shadow:0 0 0 4px #fff,0 0 0 7px color-mix(in srgb,var(--frame) 45%,#fff),0 14px 30px rgba(160,60,120,.25);position:relative}
+[data-style="bloom"] #card::after{content:"\2661";position:absolute;right:16px;top:-14px;font-size:24px;line-height:1;color:var(--a1);background:#fff;border-radius:50%;padding:2px 5px;box-shadow:0 2px 6px rgba(160,60,120,.25)}
+[data-style="bloom"] body.speaking #card{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--frame),0 0 30px var(--frame)}
+[data-style="bloom"] .mcard{border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--a1) 55%,#fff),0 6px 12px rgba(160,60,120,.25)}
+[data-style="bloom"] .mcard .drawn{border-radius:14px;border-color:#fff}
+[data-style="bloom"] .mat{background:color-mix(in srgb,var(--bg) 60%,#fff);box-shadow:inset 0 2px 8px rgba(160,60,120,.18)}
+[data-style="bloom"] #bigpic{border-radius:22px;box-shadow:0 0 0 5px #fff,0 0 0 8px var(--a1)}
+.pop{position:fixed;pointer-events:none;z-index:99;font-size:22px;font-weight:700;text-shadow:0 0 6px #fff;line-height:1;animation:pop .9s ease-out forwards}
+@keyframes pop{0%{opacity:1;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(var(--rot))}}
 :root[data-style="seas"]{--display:"Pirata One","Rubik",serif}
 [data-style="seas"] body:not(.hasphoto){background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='24'%3E%3Cpath d='M0 12q20-12 40 0t40 0' fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E") 0 0/80px 24px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%)}
 [data-style="seas"] header h1{font-size:clamp(38px,11vw,50px);letter-spacing:.03em;text-shadow:3px 3px 0 var(--a3)}
@@ -319,7 +338,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 :root[data-duo] .tabs .tab.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--brass-ink)}
 :root[data-duo] .badge{color:var(--a2)}
 .themebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.swatches{display:flex;gap:10px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
 .sw{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.4)}
 .sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--a1)}
 .sw.on::after{content:attr(data-n);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 15px var(--sans);color:#111;text-shadow:0 0 3px #fff}
@@ -1066,7 +1085,7 @@ function phaseItems(g){           // what matters in the current phase, from eve
     else if(k==='draw') hit=/whenever a player draws/i.test(line)||(!own&&/whenever an opponent draws/i.test(line))||(own&&/whenever you draw/i.test(line));
     if(hit) out.push({owner:pi,name,line,warn:pi!==0}); });
   return out.sort((a,b)=>(b.warn?1:0)-(a.warn?1:0)); }
-function watchItems(g){ const out=[]; eachLine(g,(pi,name,line)=>{ if(OPM?(/\[On K\.?\s*O\.?\]|\bwhen(?:ever)?\b/i.test(line)&&!phaseOfOP(line)):(/^(When|Whenever)\b/.test(line)&&!phaseOf(line))) out.push({owner:pi,name,line,warn:pi!==0}); }); return out; }
+function watchItems(g){ const out=[]; eachLine(g,(pi,name,line)=>{ if(OPM?(/\[On K\.?\s*O\.?\]|\bwhen(?:ever)?\b/i.test(line.replace(/\([^)]*\)/g,''))&&!phaseOfOP(line)):(/^(When|Whenever)\b/.test(line)&&!phaseOf(line))) out.push({owner:pi,name,line,warn:pi!==0}); }); return out; }
 const poss=n=>n+"'s";
 const pname=i=>(game.players[i]&&game.players[i].name.trim())||('Opponent '+i);
 const label=it=>(it.owner===0?'Your ':poss(pname(it.owner))+' ')+it.name;
@@ -1195,19 +1214,24 @@ const STYLES={
   starship:{n:'Starship',sw:['#070b14','#5ef0ff'],pal:{bg:'#070b14',bgB:'#0b1830',a1:'#5ef0ff',a2:'#9d8cff',a3:'#1a4a66',glow:'#10355a'},chime:{type:'triangle',notes:[[880,0,.1],[1320,.07,.1],[1760,.14,.16]]}},
   comic:{n:'Comic',sw:['#1d3fae','#ffe14a'],pal:{bg:'#1d3fae',bgB:'#132a7a',a1:'#ffe14a',a2:'#ff5a45',a3:'#000000',glow:'#3d6cff'},chime:{type:'square',notes:[[520,0,.07],[1040,.06,.1]],gain:.08}},
   spellbook:{n:'Spellbook',sw:['#1f150c','#e8c36a'],pal:{bg:'#1f150c',bgB:'#120b06',a1:'#e8c36a',a2:'#c98a3a',a3:'#5a3210',glow:'#6a4318'},chime:{type:'sine',notes:[[784,0,.5],[1175,.16,.6]]}},
+  bloom:{n:'Sweet Bloom',light:true,sw:['#ffd6ea','#ff8fc4'],pal:{bg:'#ffe6f2',bgB:'#ece2ff',a1:'#ff8fc4',a2:'#b79cff',a3:'#ffc2df',glow:'#ffd6ea'},chime:{type:'sine',notes:[[1047,0,.3],[1319,.11,.3],[1568,.22,.45]],gain:.07}},
   seas:{n:'High Seas',sw:['#082a33','#f2d58a'],pal:{bg:'#082a33',bgB:'#051a26',a1:'#f2d58a',a2:'#e8873f',a3:'#5a2c12',glow:'#0f5b66'},chime:{type:'sine',notes:[[1175,0,.45],[1175,.24,.6]]}},
 };
-const TH={W:{n:'White',sw:'#f3e6b3',bg:'#2b2718',a:'#f7e9b0'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'}};
+const TH={W:{n:'White',sw:'#f3e6b3',bg:'#2b2718',a:'#f7e9b0'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'},pk:{n:'Pink',sw:'#ff8fc4',bg:'#36122c',a:'#ff9ccf'},lv:{n:'Lavender',sw:'#b79cff',bg:'#211a3d',a:'#c7b3ff'},mt:{n:'Mint',sw:'#7fe0c2',bg:'#0f2a26',a:'#8ff0d0'},pc:{n:'Peach',sw:'#ffb38a',bg:'#33201a',a:'#ffbe98'}};
+const lum=h=>{ const n=parseInt(h.slice(1),16); return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255; };
 const curStyle=()=>{ const v=store.get('style','classic'); return STYLES[v]?v:'classic'; };
 function applyTheme(){ const st=curStyle(), t=(store.get('theme',[])||[]).filter(k=>TH[k]).slice(0,2), root=document.documentElement, r=root.style;
-  root.dataset.style=st; ['--bg','--bgB','--a1','--a2','--a3','--glow','--glow2'].forEach(k=>r.removeProperty(k));
+  root.dataset.style=st; ['--bg','--bgB','--a1','--a2','--a3','--glow','--glow2','--bink'].forEach(k=>r.removeProperty(k)); const light=!!STYLES[st].light;
   const pal=STYLES[st].pal; if(pal) Object.keys(pal).forEach(k=>r.setProperty('--'+k,pal[k]));
-  if(t.length){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // chosen colors win over the style's own palette
+  if(t.length&&light){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // a light style uses soft tints of the chosen colors
+    r.setProperty('--bg','color-mix(in srgb,'+c1.sw+' 20%,#fff)'); r.setProperty('--bgB','color-mix(in srgb,'+c2.sw+' 20%,#fff)'); r.setProperty('--a1',c1.sw); r.setProperty('--a2',two?c2.sw:'color-mix(in srgb,'+c1.sw+' 70%,#fff)');
+    r.setProperty('--a3','color-mix(in srgb,'+c2.sw+' 40%,#fff)'); r.setProperty('--glow','color-mix(in srgb,'+c2.sw+' 30%,#fff)'); if(two) r.setProperty('--glow2','color-mix(in srgb,'+c1.sw+' 26%,#fff)'); r.setProperty('--bink',lum(c1.sw)<0.45?'#ffffff':'#2b0c20'); }
+  else if(t.length){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // chosen colors win over the style's own palette
     r.setProperty('--bg',c1.bg); r.setProperty('--bgB',two?c2.bg:c1.bg); r.setProperty('--a1',c1.a); r.setProperty('--a2',two?c2.a:'color-mix(in srgb,'+c1.a+' 72%,#fff)');
     r.setProperty('--a3',st==='comic'?'#000':'color-mix(in srgb,'+c2.a+' 48%,#000)'); r.setProperty('--glow','color-mix(in srgb,'+c2.a+' 42%,'+c1.bg+')');
     if(two) r.setProperty('--glow2','color-mix(in srgb,'+c1.a+' 34%,'+c2.bg+')'); }
   if(t.length>1) root.dataset.duo='1'; else delete root.dataset.duo;
-  const meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.content=t.length?TH[t[0]].bg:(pal?pal.bg:'#17122e');
+  const meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.content=light?(pal?pal.bg:'#ffe6f2'):t.length?TH[t[0]].bg:(pal?pal.bg:'#17122e');
   const sb=$('styles'); sb.textContent=''; Object.keys(STYLES).forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='stylebtn'+(k===st?' on':''); b.dataset.k=k; b.setAttribute('aria-pressed',k===st);
     const dot=document.createElement('i'); dot.style.background='linear-gradient(135deg,'+STYLES[k].sw[0]+' 50%,'+STYLES[k].sw[1]+' 50%)'; b.append(dot,document.createTextNode(STYLES[k].n));
     b.onclick=()=>{ store.set('style',k); applyTheme(); buzz(15); playChime(); }; sb.append(b); });
@@ -1297,6 +1321,15 @@ async function recordLine(text,btn){
   mr.start(); timer=setTimeout(()=>recNow&&recNow.stop(),8000); }
 $('useMine').checked=store.get('useMine',true); $('useMine').onchange=()=>store.set('useMine',$('useMine').checked);
 loadClips(); drawClips();
+
+/* ---------- Sweet Bloom: a little burst of hearts and sparkles on every tap ---------- */
+const POPS=['♡','✿','✦','♥','✧'];
+document.addEventListener('pointerdown',e=>{ if(document.documentElement.dataset.style!=='bloom'||!e.target.closest('button,.sw,label,summary')) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for(let i=0;i<5;i++){ const s=document.createElement('span'); s.className='pop'; s.textContent=POPS[(Math.random()*POPS.length)|0]; s.setAttribute('aria-hidden','true');
+    const ang=Math.random()*Math.PI*2, d=30+Math.random()*34; s.style.left=(e.clientX-8)+'px'; s.style.top=(e.clientY-10)+'px';
+    s.style.setProperty('--dx',Math.cos(ang)*d+'px'); s.style.setProperty('--dy',(Math.sin(ang)*d-24)+'px'); s.style.setProperty('--rot',((Math.random()*60)-30)+'deg');
+    s.style.color=i%2?'var(--a2)':'var(--a1)'; document.body.append(s); setTimeout(()=>s.remove(),950); } },{passive:true});
 
 /* ---------- which card game ---------- */
 $('gMtg').classList.toggle('on',!OPM); $('gOp').classList.toggle('on',OPM); $('gMtg').setAttribute('aria-pressed',String(!OPM)); $('gOp').setAttribute('aria-pressed',String(OPM));
