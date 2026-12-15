@@ -186,10 +186,14 @@ body.event .tabs{grid-template-columns:1fr}
 .scanpick p{margin:0;color:#fff;font-weight:700;text-align:center}
 .scanpick button{text-align:left;border:0;border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.94);color:#111;font-size:14px;line-height:1.3;min-height:44px}
 /* simple by default: the extras open from one button */
-.moreopts{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;font-weight:700;font-size:17px}
-.moreopts small{font-weight:500;font-size:14px;color:var(--muted)}
-.moreopts span::after{content:" ▾"}
-.moreopts[aria-expanded="true"] span::after{content:" ▴"}
+.moreopts{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:12px;width:100%;text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--brass)!important;background:color-mix(in srgb,var(--brass) 18%,var(--bg2))!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--brass) 15%,transparent),0 6px 18px rgba(0,0,0,.25);min-height:64px}
+.moreopts::before{content:"⚙";grid-row:1/3;font-size:26px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brass);color:var(--brass-ink)}
+.moreopts span{font-weight:800;font-size:20px;color:var(--ink)}
+.moreopts small{grid-column:2;font-weight:500;font-size:14px;color:var(--muted)}
+.moreopts::after{content:"▼";grid-column:3;grid-row:1/3;font-size:16px;color:var(--brass);transition:transform .2s}
+.moreopts[aria-expanded="true"]::after{transform:rotate(180deg)}
+.photorow label.plain[for="photoPick"]{display:inline-flex;align-items:center;gap:10px;padding:14px 20px;min-height:54px;border-radius:14px;border:2px solid var(--brass)!important;background:var(--brass)!important;color:var(--brass-ink)!important;font-weight:800;font-size:17px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.photorow label.plain[for="photoPick"] svg{width:24px;height:24px;flex:none}
 #extras{display:flex;flex-direction:column;gap:14px}
 #extras[hidden]{display:none}
 #supporters p{margin:4px 0 0;color:var(--muted)}
@@ -480,7 +484,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     </div>
     <h2 style="margin-top:14px">Your picture</h2>
     <div class="photorow">
-      <label class="plain" for="photoPick">Choose a picture<input id="photoPick" type="file" accept="image/*"></label>
+      <label class="plain" for="photoPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>Choose a background picture<input id="photoPick" type="file" accept="image/*"></label>
       <button class="plain" id="photoClear" type="button" hidden>Remove picture</button>
       <span>Sets your own background. It stays on this phone.</span>
     </div>
