@@ -185,6 +185,14 @@ body.event .tabs{grid-template-columns:1fr}
 .scanpick{position:relative;z-index:3;display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto;padding:4px 12px 10px}
 .scanpick p{margin:0;color:#fff;font-weight:700;text-align:center}
 .scanpick button{text-align:left;border:0;border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.94);color:#111;font-size:14px;line-height:1.3;min-height:44px}
+/* simple by default: the extras open from one button */
+.moreopts{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;font-weight:700;font-size:17px}
+.moreopts small{font-weight:500;font-size:14px;color:var(--muted)}
+.moreopts span::after{content:" ▾"}
+.moreopts[aria-expanded="true"] span::after{content:" ▴"}
+#extras{display:flex;flex-direction:column;gap:14px}
+#extras[hidden]{display:none}
+#supporters p{margin:4px 0 0;color:var(--muted)}
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -459,6 +467,8 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     <button class="plain" id="deckClear" type="button">Clear my deck</button>
   </section>
 
+  <button class="plain moreopts" id="moreBtn" type="button" aria-expanded="false" aria-controls="extras"><span>More options</span><small>Style, colors, voice settings and My voice</small></button>
+  <div id="extras" hidden>
   <section aria-label="Make it yours" id="yours">
     <h2>Your style</h2>
     <div class="styles" id="styles"></div>
@@ -499,6 +509,12 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     <div class="opt"><label for="useMine">Use my recordings</label><input id="useMine" type="checkbox" checked></div>
     <div id="clipList"></div>
   </details>
+  </div>
+
+  <section id="supporters" aria-label="Supporters" hidden>
+    <h2>♥ Thank you, supporters</h2>
+    <p id="supList"></p>
+  </section>
 
   <footer>
     <a id="support" class="support" href="#" target="_blank" rel="noopener" hidden>☕ Enjoying Shot Caller? Help keep it free</a>
@@ -1330,6 +1346,15 @@ document.addEventListener('pointerdown',e=>{ if(document.documentElement.dataset
     const ang=Math.random()*Math.PI*2, d=30+Math.random()*34; s.style.left=(e.clientX-8)+'px'; s.style.top=(e.clientY-10)+'px';
     s.style.setProperty('--dx',Math.cos(ang)*d+'px'); s.style.setProperty('--dy',(Math.sin(ang)*d-24)+'px'); s.style.setProperty('--rot',((Math.random()*60)-30)+'deg');
     s.style.color=i%2?'var(--a2)':'var(--a1)'; document.body.append(s); setTimeout(()=>s.remove(),950); } },{passive:true});
+
+/* ---------- simple by default; extras behind one button ---------- */
+function showExtras(on){ $('extras').hidden=!on; $('moreBtn').setAttribute('aria-expanded',String(on)); $('moreBtn').querySelector('span').textContent=on?'Fewer options':'More options'; try{ localStorage.setItem('cc.extras',on?'1':''); }catch(e){} }
+$('moreBtn').onclick=()=>{ const on=$('extras').hidden; showExtras(on); if(on) $('extras').scrollIntoView({behavior:'smooth',block:'start'}); };
+try{ showExtras(localStorage.getItem('cc.extras')==='1'); }catch(e){ showExtras(false); }
+
+/* ---------- supporters: names of people who donated, added by hand ---------- */
+const SUPPORTERS=[];
+if(SUPPORTERS.length){ $('supList').textContent=SUPPORTERS.join(' · '); $('supporters').hidden=false; }
 
 /* ---------- which card game ---------- */
 $('gMtg').classList.toggle('on',!OPM); $('gOp').classList.toggle('on',OPM); $('gMtg').setAttribute('aria-pressed',String(!OPM)); $('gOp').setAttribute('aria-pressed',String(OPM));
