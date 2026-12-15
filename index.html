@@ -175,6 +175,15 @@ body.event .tabs{grid-template-columns:1fr}
 .clip .has{color:var(--go)}
 @media (prefers-reduced-motion:no-preference){ .clip .rec.on{animation:pulse 1s infinite} }
 .support{display:block;margin:0 auto 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--brass);font-weight:700;text-align:center;text-decoration:none;max-width:420px}
+/* card game picker, One Piece bits */
+.gamepick{display:inline-grid;grid-template-columns:1fr 1fr;margin-top:12px;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.gamepick button{border:0;background:var(--bg2);color:var(--muted);font-weight:700;font-size:15px;padding:9px 18px;min-height:44px}
+.gamepick button.on{background:var(--brass);color:var(--brass-ink)}
+.kw{display:inline-block;background:#26221a;color:#fff;border-radius:5px;padding:0 6px;margin:0 2px 2px 0;font-size:.86em;font-weight:700;font-style:normal}
+.opid{margin:8px 0 0;font-size:13px;color:var(--paper-muted)}
+.scanpick{position:relative;z-index:3;display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto;padding:4px 12px 10px}
+.scanpick p{margin:0;color:#fff;font-weight:700;text-align:center}
+.scanpick button{text-align:left;border:0;border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.94);color:#111;font-size:14px;line-height:1.3;min-height:44px}
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -338,7 +347,8 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="duoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
       <h1>Shot Caller</h1>
     </div>
-    <p>Reads Magic card effects out loud, so nobody has to raise their voice.</p>
+    <p id="tagline">Reads Magic card effects out loud, so nobody has to raise their voice.</p>
+    <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic</button><button type="button" id="gOp">One Piece</button></div>
   </header>
 
   <p id="inapp" hidden><b>This page is open inside another app.</b> Voice and the camera often do not work here. Open the menu (three dots) and choose "Open in Chrome" or "Open in browser."</p>
@@ -474,13 +484,15 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
   <footer>
     <a id="support" class="support" href="#" target="_blank" rel="noopener" hidden>☕ Enjoying Shot Caller? Help keep it free</a>
     <a href="privacy.html">Privacy</a> ·
-    Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Shot Caller is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.
+    <span id="creditMtg">Card data and images come from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Shot Caller is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</span>
+    <span id="creditOp" hidden>One Piece card data and images come from <a href="https://optcgapi.com" target="_blank" rel="noopener">optcgapi.com</a>. Shot Caller is a free, unofficial fan tool, not made or endorsed by Bandai. ONE PIECE Card Game &copy;Eiichiro Oda/Shueisha, Toei Animation and Bandai.</span>
   </footer>
 </main>
 
 <div class="over" id="scan" hidden>
   <video id="video" playsinline muted autoplay></video>
   <div id="scanTip">Line up the card's name inside the box</div>
+  <div id="scanPick" class="scanpick" hidden></div>
   <div id="guide"></div>
   <div class="bar">
     <button class="big ghost" id="scanClose" type="button">Cancel</button>
@@ -504,7 +516,10 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
 'use strict';
 const API='https://api.scryfall.com';
 const $=id=>document.getElementById(id);
-const store={ get(k,d){ try{ const v=localStorage.getItem('cc.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('cc.'+k,JSON.stringify(v)); }catch(e){} } };
+const TCG=(()=>{ try{ return JSON.parse(localStorage.getItem('cc.tcg')||'"mtg"')==='op'?'op':'mtg'; }catch(e){ return 'mtg'; } })(), OPM=TCG==='op';      // which card game: Magic or One Piece
+const PERGAME=new Set(['deck','game','recent','phrases']), sk=k=>(OPM&&PERGAME.has(k)?'op.':'')+k;      // each game keeps its own deck, table, recent cards and phrases
+const store={ get(k,d){ try{ const v=localStorage.getItem('cc.'+sk(k)); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('cc.'+sk(k),JSON.stringify(v)); }catch(e){} } };
+const ckey=c=>c.id||c.name, clabel=c=>c.id?c.name+' ('+c.id+')':c.name;
 
 /* ---------- turning card text into speech ---------- */
 const COLOR={W:'white',U:'blue',B:'black',R:'red',G:'green',C:'colorless',S:'snow'};
@@ -544,8 +559,21 @@ function sayText(t,skipReminder){
 }
 function sayNum(n){ return n.replace(/^\+/,'plus ').replace(/^[\-−]/,'minus ').replace('*','star'); }
 function faces(card){ return (card.card_faces&&card.card_faces.length&&!card.oracle_text&&card.card_faces[0].oracle_text!==undefined)?card.card_faces:[card]; }
+function sayOP(t,skipReminder){   // One Piece text: "[DON!! x1] [Your Turn]" -> "With 1 DON attached, during your turn,"
+  if(!t) return '';
+  if(skipReminder) t=t.replace(/\s*\([^)]*\)/g,'');
+  const kw=[[/\[DON!!\s*x\s*(\d+)\]/gi,'With $1 DON attached,'],[/\[Your Turn\]/gi,'During your turn,'],[/\[Opponent'?s Turn\]/gi,"During your opponent's turn,"],[/\[On Play\]/gi,'On play:'],[/\[When Attacking\]/gi,'When attacking:'],[/\[On Block\]/gi,'On block:'],[/\[On K\.?\s*O\.?\]/gi,'On K O:'],[/\[On Your Opponent'?s Attack\]/gi,"On your opponent's attack:"],[/\[Activate\s*:\s*Main\]/gi,'Activate, main:'],[/\[Main\]/gi,'Main:'],[/\[Counter\]/gi,'Counter:'],[/\[Trigger\]/gi,'Trigger:'],[/\[End of Your Turn\]/gi,'At the end of your turn:'],[/\[Start of Your Turn\]/gi,'At the start of your turn:'],[/\[Once Per Turn\]/gi,'Once per turn,'],[/\[Rush\s*:\s*Character\]/gi,'Rush against characters.'],[/(^|\n)\s*\[(Blocker|Rush|Double Attack|Banish|Unblockable)\]/gi,'$1$2.']];      // a keyword starting an ability is its own sentence; inside a sentence it is just a word
+  kw.forEach(([re,w])=>{ t=t.replace(re,w); });
+  return t.replace(/DON!!\s*[−\-–](\d+)/g,'DON minus $1').replace(/DON!!/g,'DON').replace(/K\.O\.?/g,'K O')
+    .replace(/(^|[\s(])\+(\d)/g,'$1plus $2').replace(/(^|[\s(])[−\-–](\d)/g,'$1minus $2')
+    .replace(/[\[\]{}"]/g,'').replace(/[()]/g,', ').replace(/\n+/g,'. ').replace(/\s+([,.:;])/g,'$1').replace(/:\s*,/g,':').replace(/,\s*\./g,'.').replace(/\.(\s*[.,])+/g,'.').replace(/,(\s*,)+/g,',').replace(/\s{2,}/g,' ').trim(); }
+function speakOP(card,o){ const p=card.op||{}, out=[card.name+'.'];
+  if(o.what!=='effect'){ out.push([p.type,p.color&&p.color.replace(/\s*\/\s*/g,' and ').toLowerCase(),p.cost!=null?'cost '+p.cost:'',p.power!=null?p.power+' power':'',p.counter?'counter plus '+p.counter:'',p.life!=null?'life '+p.life:''].filter(Boolean).join(', ')+'.');
+    if(p.sub) out.push(p.sub.replace(/\s*\/\s*/g,', ')+'.'); }
+  const body=sayOP(card.oracle_text,o.skipReminder); if(body) body.split(/(?<=[.!?])\s+/).forEach(x=>{ if(x.trim()) out.push(x.trim()); }); else out.push('No card text.');
+  return out; }
 function speakable(card,o){     // list of sentences to speak
-  o=o||{}; const out=[];
+  o=o||{}; if(card.game==='op') return speakOP(card,o); const out=[];
   faces(card).forEach((f,i,all)=>{
     out.push((all.length>1&&i>0?'Other side: ':'')+f.name+'.');
     if(o.what!=='effect'){
@@ -565,7 +593,14 @@ function speakable(card,o){     // list of sentences to speak
 /* ---------- showing a card ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const syms=s=>esc(s).replace(/\{([^}]+)\}/g,'<span class="sym">$1</span>');
-function cardHTML(card){
+function opHTML(c){ const p=c.op||{};
+  const kw=x=>esc(x).replace(/\[([^\]]+)\]/g,'<span class="kw">$1</span>').replace(/\(([^)]*)\)/g,'<i>($1)</i>');
+  const paras=(c.oracle_text||'').split('\n').filter(Boolean).map(x=>'<p>'+kw(x)+'</p>').join('');
+  const stats=[p.power!=null?esc(p.power)+' power':'',p.counter?'Counter +'+esc(p.counter):'',p.life!=null?'Life '+esc(p.life):'',p.attr?esc(p.attr):''].filter(Boolean).join(' · ');
+  return '<div class="face"><div class="top"><h3 class="name">'+esc(c.name)+'</h3>'+(p.cost!=null?'<span class="cost">Cost '+esc(p.cost)+'</span>':'')+'</div>'
+    +'<p class="type">'+esc([p.type,p.color].filter(Boolean).join(' · '))+(p.sub?' — '+esc(p.sub):'')+'</p>'
+    +'<div class="text">'+(paras||'<p><i>No card text.</i></p>')+'</div>'+(stats?'<p class="pt">'+stats+'</p>':'')+'<p class="opid">'+esc(c.id)+(p.set?' · '+esc(p.set):'')+'</p></div>'; }
+function cardHTML(card){ if(card.game==='op') return opHTML(card);
   return faces(card).map(f=>{
     const paras=(f.oracle_text||'').split('\n').filter(Boolean).map(p=>'<p>'+syms(p).replace(/\(([^)]*)\)/g,'<i>($1)</i>')+'</p>').join('');
     return '<div class="face"><div class="top"><h3 class="name">'+esc(f.name)+'</h3>'+(f.mana_cost?'<span class="cost">'+syms(f.mana_cost)+'</span>':'')+'</div>'
@@ -576,7 +611,7 @@ function cardHTML(card){
   }).join('');
 }
 const FRAME={W:'#e9dfb6',U:'#3d8fe0',B:'#6b5a7a',R:'#e2553f',G:'#3aa765'};
-function frameOf(card){ let c=card.colors||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].colors); if(!c){ const m=(card.mana_cost||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].mana_cost)||'').toUpperCase(); c=['W','U','B','R','G'].filter(k=>m.includes(k)); }
+function frameOf(card){ if(card.game==='op') return ({R:'#e2553f',G:'#3aa765',U:'#3d8fe0',P:'#8e5bd6',B:'#4a4458',Y:'#e8c02e'})[(card.colors||[])[0]]||'#9aa3ad'; let c=card.colors||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].colors); if(!c){ const m=(card.mana_cost||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].mana_cost)||'').toUpperCase(); c=['W','U','B','R','G'].filter(k=>m.includes(k)); }
   return c.length>1?'#f0b93a':c.length===1?FRAME[c[0]]:/land/i.test(card.type_line||'')?'#b08d5b':'#9aa3ad'; }
 function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 function imageOf(card){ const u=card.image_uris||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].image_uris); return u?(u.normal||u.large||u.small):null; }
@@ -590,7 +625,7 @@ function showCard(card,speakNow){
   const ce=$('card'); ce.style.setProperty('--frame',frameOf(card)); ce.classList.remove('deal'); void ce.offsetWidth; ce.classList.add('deal');
   $('cardWrap').hidden=false; $('actions').hidden=false; $('addRow').hidden=false; status('');
   $('q').value=card.name; hideSugg();
-  remember(card.name);
+  remember(OPM&&card.id?card.id+' '+card.name:card.name);
   if(speakNow&&$('auto').checked) speak();
 }
 function remember(name){ let r=store.get('recent',[]).filter(n=>n!==name); r.unshift(name); r=r.slice(0,10); store.set('recent',r); drawRecent(); }
@@ -600,7 +635,7 @@ function drawRecent(){ const r=store.get('recent',[]), box=$('recent'); box.text
 /* ---------- finding a card ---------- */
 async function getJSON(url){ const r=await fetch(url,{headers:{Accept:'application/json'}}); const j=await r.json().catch(()=>null); return {ok:r.ok,status:r.status,j}; }
 async function lookup(name,speakNow,exact){
-  name=(name||'').trim(); if(!name) return;
+  name=(name||'').trim(); if(!name) return; if(OPM) return opLookup(name,speakNow);
   status('Looking up "'+name+'"…'); hideSugg();
   try{
     let r=await getJSON(API+'/cards/named?'+(exact?'exact=':'fuzzy=')+encodeURIComponent(name));
@@ -616,12 +651,13 @@ async function lookup(name,speakNow,exact){
 }
 let suggT=0, suggSeq=0, suggIdx=-1;
 function hideSugg(){ $('sugg').hidden=true; suggIdx=-1; }
-function showSugg(names){ const ul=$('sugg'); ul.textContent=''; names.forEach(n=>{ const li=document.createElement('li'); li.setAttribute('role','option'); li.textContent=n; li.onclick=()=>lookup(n,true,true); ul.append(li); }); ul.hidden=!names.length; suggIdx=-1; }
+function showSugg(names,onPick){ const ul=$('sugg'); ul.textContent=''; names.forEach(n=>{ const li=document.createElement('li'); li.setAttribute('role','option'); li.textContent=typeof n==='string'?n:n.label;      // a name to look up, or {label, card} for one exact version
+    li.onclick=()=>{ if(typeof n==='string') lookup(n,true,true); else if(onPick){ hideSugg(); onPick(n.card); } else showCard(n.card,true); }; ul.append(li); }); ul.hidden=!names.length; suggIdx=-1; }
 $('q').addEventListener('input',()=>{ clearTimeout(suggT); const v=$('q').value.trim(); if(v.length<2){ hideSugg(); return; }
-  suggT=setTimeout(async()=>{ const seq=++suggSeq; try{ const r=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(v)); if(seq===suggSeq&&r.ok&&document.activeElement===$('q')) showSugg((r.j.data||[]).slice(0,8)); }catch(e){} },220); });
+  suggT=setTimeout(async()=>{ const seq=++suggSeq; if(OPM){ try{ await loadOP(); if(seq!==suggSeq||document.activeElement!==$('q')) return; const id=opIdsIn(v)[0]; showSugg(id?[opChoice(opById.get(id))]:opSearch(v).slice(0,8)); }catch(e){} return; } try{ const r=await getJSON(API+'/cards/autocomplete?q='+encodeURIComponent(v)); if(seq===suggSeq&&r.ok&&document.activeElement===$('q')) showSugg((r.j.data||[]).slice(0,8)); }catch(e){} },220); });
 $('q').addEventListener('keydown',e=>{ const items=[...$('sugg').children];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){ if(!items.length) return; e.preventDefault(); suggIdx=(suggIdx+(e.key==='ArrowDown'?1:-1)+items.length)%items.length; items.forEach((li,i)=>li.classList.toggle('on',i===suggIdx)); }
-  else if(e.key==='Enter'){ e.preventDefault(); if(suggIdx>=0&&items[suggIdx]) lookup(items[suggIdx].textContent,true,true); else lookup($('q').value,true); $('q').blur(); }
+  else if(e.key==='Enter'){ e.preventDefault(); if(suggIdx>=0&&items[suggIdx]) items[suggIdx].click(); else lookup($('q').value,true); $('q').blur(); }
   else if(e.key==='Escape') hideSugg(); });
 document.addEventListener('click',e=>{ if(!e.target.closest('.field')) hideSugg(); });
 
@@ -700,7 +736,7 @@ function getWorker(){ if(workerP) return workerP;
   workerP=(async()=>{ if(!window.Tesseract) await loadScript('vendor/tesseract.min.js');
     const base=new URL('vendor/',location.href).href;
     const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',gzip:true,workerBlobURL:false});
-    await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',-. "});
+    await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',-. "+(OPM?'0123456789':'')});
     worker=w; return w; })().catch(e=>{ workerP=null; throw e; });
   return workerP; }
 function cropTitle(video){     // the part of the camera picture inside the guide box, enlarged and sharpened
@@ -714,7 +750,7 @@ function cleanOCR(t){ t=(t||'').replace(/\s+/g,' ').replace(/[^A-Za-z',\- ]/g,' 
   while(w.length>1&&w[0].length<=1&&!/^[AI]$/.test(w[0])) w.shift(); return w.join(' '); }
 async function readFrame(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return cleanOCR(r.data.text); }
 let camId=null, camCheck=0; store.set('camId',null);
-const AIM="Hold the card's name inside the box, either way up. It reads on its own.";
+const AIM=OPM?"Hold the bottom of the card, the name and number, inside the box. Either way up.":"Hold the card's name inside the box, either way up. It reads on its own.";
 function isBlack(v){ try{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); x.drawImage(v,0,0,32,32); const d=x.getImageData(0,0,32,32).data; let t=0; for(let i=0;i<d.length;i+=4) t+=d[i]+d[i+1]+d[i+2]; return t/(32*32*3)<7; }catch(e){ return false; } }
 async function startCam(deviceId){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   const video=deviceId?{deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}};
@@ -733,7 +769,7 @@ async function openScan(dest){
   $('camSwitch').hidden=true; camId=null;
   try{ await startCam(null); }catch(e){ camFail(e); return; }
   if($('scan').hidden){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } return; }
-  $('scanTip').textContent=AIM; seen=new Set(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
+  $('scanTip').textContent=AIM; $('scanPick').hidden=true; idVotes=[]; opPending=null; seen=new Set(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null; lastAdded=''; manual=false; $('snap').disabled=false; loadCatalog();
   autoScan();
 }
 async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
@@ -741,7 +777,7 @@ async function switchCam(){ try{ const devs=(await navigator.mediaDevices.enumer
     const cur=stream&&stream.getVideoTracks()[0]&&stream.getVideoTracks()[0].getSettings().deviceId, nx=devs[(devs.findIndex(d=>d.deviceId===cur)+1)%devs.length];
     $('scanTip').textContent='Switching camera…'; await startCam(nx.deviceId); camId=nx.deviceId; seen=new Set(); $('scanTip').textContent=AIM; }
   catch(e){ $('scanTip').textContent='Could not switch cameras. Cancel and try again.'; } }
-function closeScan(){ clearTimeout(camCheck); $('scan').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
+function closeScan(){ clearTimeout(camCheck); $('scan').hidden=true; $('scanPick').hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('video').srcObject=null; $('snap').disabled=false; }
 $('cam').onclick=()=>openScan(null); $('scanClose').onclick=closeScan; $('camSwitch').onclick=switchCam;
 async function readFrame2(canvas){ const w=await getWorker(); const r=await w.recognize(canvas); return {name:cleanOCR(r.data.text),conf:r.data.confidence||0}; }
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
@@ -778,7 +814,7 @@ function nameFromText2(text){        // a line the camera read -> the real card 
     for(const k of [...wins].sort((p,q)=>q.length-p.length).slice(0,6)){ const n=fragMatch(k); if(n){ lastFull=false; return n; } } }
   return null; }
 async function readLines(c){        // every line of text in a picture, biggest lettering first
-  const w=await getWorker(), r=await w.recognize(c,{},{blocks:true}), lines=[];
+  const w=await getWorker(), r=await w.recognize(c,{},{blocks:true}), lines=[]; lastIds=OPM?opIdsIn(r.data.text||''):[];
   (r.data.blocks||[]).forEach(bl=>(bl.paragraphs||[]).forEach(pg=>(pg.lines||[]).forEach(l=>{ const t=(l.text||'').trim(); if(norm(t).length>=4) lines.push({text:t,conf:l.confidence||0,h:l.bbox?l.bbox.y1-l.bbox.y0:0}); })));
   if(!lines.length&&r.data.text&&norm(r.data.text).length>=4) lines.push({text:r.data.text.trim(),conf:r.data.confidence||0,h:0});
   return lines.sort((a,b)=>b.h-a.h).slice(0,5); }
@@ -803,7 +839,14 @@ function flip(c){ const o=document.createElement('canvas'); o.width=c.width; o.h
 // Once a name is spotted one way up, the scanner stays that way up until the card is found.
 let scanUp=null, lastUp=true;
 async function look(v,i){ const c=cropTitle(v), up=scanUp===null?i%2===0:scanUp, way=scanUp===null?Math.floor(i/2):i; lastUp=up; return readLines(variant(up?c:flip(c),way)); }
-let lastConf=0, lastText='';
+let lastConf=0, lastText='', lastIds=[], idVotes=[], opPending=null;
+function opIdHit(){ idVotes.push(...lastIds); idVotes=idVotes.slice(-10);      // a card number read twice, or once along with that card's name, is certain
+  for(const id of new Set(idVotes)){ const c=opById.get(id); if(idVotes.filter(x=>x===id).length>=2||votes.includes(c.name)) return c; } return null; }
+function opFromName(name){ const vs=opVersions(name); if(vs.length===1) return vs[0];
+  const byId=idVotes.map(i=>opById.get(i)).find(c=>c&&c.name===name); if(byId) return byId;
+  if(opPending!==name){ opPending=name; const box=$('scanPick'); box.textContent=''; const h=document.createElement('p'); h.textContent=name+' has '+vs.length+' versions. Show the card number, or tap yours:'; box.append(h);
+    vs.slice(0,12).forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.textContent=opChoice(c).label; b.onclick=()=>gotCard(c); box.append(b); }); box.hidden=false; }
+  return null; }
 function nameIn(lines){            // the card's name is the biggest lettering in the box, so small stray text is ignored
   const maxH=Math.max(0,...lines.map(l=>l.h)); lastConf=0;
   for(const l of lines){ if(maxH>0&&l.h<maxH*0.45) continue; const n=nameFromText(l.text); if(n&&(lastApprox||!lastFull)&&l.conf<20) continue;      // a near-miss read with almost no confidence is just noise
@@ -822,9 +865,9 @@ async function slowCardFor(lines,again){   // used only when the list of card na
   for(const l of lines){ const nm=cleanOCR(l.text); if(nm.length<3||l.conf<50) continue; const key=norm(nm); if(!again&&seen.has(key)) continue; seen.add(key);
     const wait=450-(Date.now()-lastLookup); if(wait>0) await sleep(wait); lastLookup=Date.now(); const card=await fetchCard(nm); if(card&&closeTo(nm,card.name)) return card; }
   return null; }
-function gotCard(card){ buzz(30); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null;
-  if(scanDest==='deck'){ if(card.name!==lastAdded){ lastAdded=card.name; const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
-  if(typeof scanDest==='number'){ if(card.name!==lastAdded){ lastAdded=card.name; addField(scanDest,card); $('scanTip').textContent='Added '+card.name+' to '+(scanDest===0?'your field':poss(pname(scanDest))+' field')+'. Show the next card, or tap Done.'; } return; }
+function gotCard(card){ buzz(30); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null; idVotes=[]; opPending=null; $('scanPick').hidden=true;
+  if(scanDest==='deck'){ if(ckey(card)!==lastAdded){ lastAdded=ckey(card); const added=addDeck(card); $('scanTip').textContent=(added?'Added ':'Already in your deck: ')+card.name+'. Show the next card, or tap Done.'; } return; }
+  if(typeof scanDest==='number'){ if(ckey(card)!==lastAdded){ lastAdded=ckey(card); addField(scanDest,card); $('scanTip').textContent='Added '+card.name+' to '+(scanDest===0?'your field':poss(pname(scanDest))+' field')+'. Show the next card, or tap Done.'; } return; }
   closeScan(); $('q').value=card.name; showCard(card,true); }
 async function autoScan(){          // keeps reading on its own until it sees a real card
   if(autoOn) return; autoOn=true; const v=$('video'); let n=0, dry=0;
@@ -834,10 +877,11 @@ async function autoScan(){          // keeps reading on its own until it sees a 
     $('scanTip').textContent=catNorm?AIM:'Could not load the card list. Check your connection, then tap Cancel and try again.'; if(!catNorm){ autoOn=false; return; } }
   while(!$('scan').hidden){
     if(v.videoWidth&&!manual){ try{ const lines=await look(v,n++); if($('scan').hidden) break; let card=null;
-        if(catNorm){ const name=nameIn(lines);
+        if(OPM&&opById){ card=opIdHit(); if(card&&scanDest!==null&&ckey(card)===lastAdded){ card=null; idVotes=[]; } }
+        if(!card&&catNorm){ const name=nameIn(lines);
           if(name){ dry=0; if(scanUp===null&&(lastConf>=60||(fullVotes.has(name)&&norm(name).length>=6)||((voteTexts.get(name)||new Set()).size>=1&&!(voteTexts.get(name)||new Set()).has(lastText)))) scanUp=lastUp; }      // only lock the direction on a confident or repeated reading
           else if(scanUp!==null&&++dry>=WAYS.length){ scanUp=null; dry=0; votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); }                    // nothing in a full round this way up: try both again
-          if(name&&!(scanDest!==null&&name===lastAdded)&&vote(name)) card=await getCard(name); }
+          if(name&&!(scanDest!==null&&name===lastAdded)&&vote(name)) card=OPM?opFromName(name):await getCard(name); }
 
         if(card&&!manual&&!$('scan').hidden){ gotCard(card); if(scanDest===null) break; } }catch(e){ await sleep(800); } }
     await sleep(120); }
@@ -846,7 +890,8 @@ $('snap').onclick=async()=>{        // manual try: one full round of all eight r
   const v=$('video'); if(!v.videoWidth||manual) return; manual=true; $('snap').disabled=true; $('scanTip').textContent='Reading the name…'; let best='', card=null, failed=false; const read=[];
   try{ await loadCatalog(); votes=[]; fullVotes.clear(); voteTexts.clear(); exactPieces.clear(); scanUp=null;
     for(let k=0;k<WAYS.length*2&&!card;k++){ const lines=await look(v,k); if(lines.length&&!best) best=cleanOCR(lines[0].text);
-      if(catNorm){ const name=nameIn(lines); if(name){ read.push(name); if(vote(name)) card=await getCard(name); } } } }
+      if(OPM&&opById){ card=opIdHit(); if(card) break; }
+      if(catNorm){ const name=nameIn(lines); if(name){ read.push(name); if(vote(name)) card=OPM?opFromName(name):await getCard(name); } } } }
   catch(e){ failed=true; }
   manual=false; $('snap').disabled=false; if($('scan').hidden) return;
   if(card){ gotCard(card); return; }
@@ -893,11 +938,69 @@ function fragMatch(f){              // a piece of a name -> the one card it can 
     if(ok){ names.add(n); if(names.size>1) return null; } }
   if(names.size===1) lastExact=inside(f,[...names][0].split(' // ').map(norm).find(x=>x.length>=f.length)||'')===0;
   return names.size===1?[...names][0]:null; }
+function buildCatalog(list){ catalog=list.map(n=>({n,k:soundKey(n)})); catNorm=new Map(); catLen={}; catKeys=[]; triIdx=new Map(); list.forEach(n=>n.split(' // ').forEach(part=>{ const k=norm(part); if(k.length>=3&&!catNorm.has(k)){ catNorm.set(k,n); (catLen[k.length]=catLen[k.length]||[]).push(k); const ends=new Set(); let acc=0; for(const w of part.split(/[\s\-]+/)){ const l=norm(w).length; if(l){ acc+=l; ends.add(acc); } } const id=catKeys.push({k,n,ends})-1; for(const t of new Set(tris(k))){ let a=triIdx.get(t); if(!a) triIdx.set(t,a=[]); a.push(id); } } })); return catalog; }
 function loadCatalog(){ if(catalogP) return catalogP;      // every card name, fetched once, so odd names can be matched by sound
-  catalogP=getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); catalog=r.j.data.map(n=>({n,k:soundKey(n)})); catNorm=new Map(); catLen={}; catKeys=[]; triIdx=new Map(); r.j.data.forEach(n=>n.split(' // ').forEach(part=>{ const k=norm(part); if(k.length>=3&&!catNorm.has(k)){ catNorm.set(k,n); (catLen[k.length]=catLen[k.length]||[]).push(k); const ends=new Set(); let acc=0; for(const w of part.split(/[\s\-]+/)){ const l=norm(w).length; if(l){ acc+=l; ends.add(acc); } } const id=catKeys.push({k,n,ends})-1; for(const t of new Set(tris(k))){ let a=triIdx.get(t); if(!a) triIdx.set(t,a=[]); a.push(id); } } })); return catalog; }).catch(()=>{ catalogP=null; return null; });
+  catalogP=(OPM?loadOP().then(()=>buildCatalog([...opNames.keys()])):getJSON(API+'/catalog/card-names').then(r=>{ if(!r.ok||!r.j||!r.j.data) throw new Error('catalog'); return buildCatalog(r.j.data); })).catch(()=>{ catalogP=null; return null; });
   return catalogP; }
-async function exactCard(name){ const mine=deck.find(d=>d.card.name===name); if(mine) return mine.card; const r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(name)); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
+
+/* ---------- One Piece: every card comes from optcgapi.com, kept on the phone for a few days ---------- */
+const OPAPI='https://optcgapi.com/api/';
+let opById=null, opNames=null, opByNorm=null, opP=null;
+const opNil=v=>(v===null||v===undefined||v==='NULL'||v==='')?null:v;
+const OPCOL={Red:'R',Green:'G',Blue:'U',Purple:'P',Black:'B',Yellow:'Y'};
+const opBase=n=>(n||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
+const opText=t=>(opNil(t)||'').replace(/\s+/g,' ').trim().replace(/([.)])\s+(?=\[)/g,'$1\n');      // each ability on its own line
+function opCard(r){ const type=opNil(r.card_type)||'', sub=opNil(r.sub_types), color=opNil(r.card_color), num=v=>{ v=opNil(v); return v===null?null:String(v); };
+  return {game:'op',id:r.card_set_id,name:opBase(r.card_name),type_line:type+(sub?' — '+sub:''),oracle_text:opText(r.card_text),colors:(color||'').split(/[\s\/]+/).map(c=>OPCOL[c]).filter(Boolean),
+    op:{type,color,sub,cost:num(r.card_cost),power:num(r.card_power),counter:opNil(r.counter_amount)?String(r.counter_amount):null,life:num(r.life),attr:opNil(r.attribute),set:opNil(r.set_name)},image_uris:r.card_image?{normal:r.card_image}:undefined}; }
+async function opFetch(path){ const url=OPAPI+path; let c=null; try{ c=await caches.open('op-cards-v1'); }catch(e){}
+  if(c&&Date.now()-store.get('opAt',0)<3*864e5){ const m=await c.match(url); if(m) return m.json(); }
+  try{ const r=await fetch(url); if(!r.ok) throw new Error('op '+r.status); const j=await r.clone().json(); if(c) c.put(url,r).catch(()=>{}); if(path==='allSetCards/') store.set('opAt',Date.now()); return j; }
+  catch(e){ if(c){ const m=await c.match(url); if(m) return m.json(); } throw e; } }
+function loadOP(){ if(opP) return opP;
+  opP=(async()=>{ const [a,b]=await Promise.all([opFetch('allSetCards/'),opFetch('allSTCards/').catch(()=>[])]);
+    const best=new Map(), rank=r=>(r.card_image_id===r.card_set_id?0:2)+(/\((?!\d+\))[^)]*\)/.test(r.card_name)?1:0);      // the regular printing, not a parallel or alternate art
+    for(const r of (a||[]).concat(b||[])){ if(!r||!r.card_set_id||!r.card_name) continue; const o=best.get(r.card_set_id); if(!o||rank(r)<rank(o)) best.set(r.card_set_id,r); }
+    opById=new Map(); opNames=new Map(); opByNorm=new Map();
+    [...best.values()].sort((x,y)=>x.card_set_id<y.card_set_id?1:-1).forEach(r=>{ const c=opCard(r); opById.set(c.id,c);
+      let l=opNames.get(c.name); if(!l) opNames.set(c.name,l=[]); l.push(c); const k=norm(c.name); let m=opByNorm.get(k); if(!m) opByNorm.set(k,m=[]); m.push(c); });
+    if(!opById.size) throw new Error('empty'); return opById; })().catch(e=>{ opP=null; throw e; });
+  return opP; }
+function opDistinct(l){ const seen=new Set(); return l.filter(c=>{ const k=[c.op.type,c.op.cost,c.op.power,c.op.counter,c.op.life,c.oracle_text].join('|'); if(seen.has(k)) return false; seen.add(k); return true; }); }      // reprints with the same text count once
+function opVersions(q){ const l=opByNorm&&opByNorm.get(norm(q)); return l?opDistinct(l):[]; }
+function opIdsIn(t){ const out=[]; if(!opById) return out;      // card numbers like OP01-001 in what was typed or read, with the usual camera mix-ups fixed (O for 0, I for 1...)
+  const fix=x=>x.replace(/[OQD]/g,'0').replace(/[IL|!]/g,'1').replace(/S/g,'5').replace(/Z/g,'2').replace(/B/g,'8').replace(/G/g,'6');
+  const s=(t||'').toUpperCase().replace(/[—–_~]/g,'-');
+  for(const m of s.matchAll(/(PRB|PR8|OP|0P|ST|5T|EB|E8)\s*([0-9OQDILSZBG|!]{2})\s*-?\s*([0-9OQDILSZBG|!]{3})/g)){ const pre=({'0P':'OP','5T':'ST','E8':'EB','PR8':'PRB'})[m[1]]||m[1], id=pre+fix(m[2])+'-'+fix(m[3]); if(opById.has(id)&&!out.includes(id)) out.push(id); }
+  return out; }
+function opChoice(c){ const p=c.op||{}, t=(c.oracle_text||'No card text').replace(/\s+/g,' ');
+  return {label:c.id+' · '+[p.type,p.cost!=null?'cost '+p.cost:'',p.power?p.power+' power':''].filter(Boolean).join(' · ')+' — '+t.slice(0,70)+(t.length>70?'…':''),card:c}; }
+function opSearch(q){ const k=norm(q); if(k.length<2||!opNames) return []; const starts=[],has=[];
+  for(const n of opNames.keys()){ const nk=norm(n); if(nk.startsWith(k)) starts.push(n); else if(nk.includes(k)) has.push(n); }
+  return starts.sort((a,b)=>a.length-b.length).concat(has.sort((a,b)=>a.length-b.length)); }
+async function opLookup(q,speakNow){
+  status('Looking up "'+q+'"…'); hideSugg();
+  try{ await loadOP(); }catch(e){ status('Could not reach the One Piece card list. Check your internet connection and try again.',true); return false; }
+  const id=opIdsIn(q)[0]; if(id){ showCard(opById.get(id),speakNow); return true; }
+  const vs=opVersions(q); if(vs.length===1){ showCard(vs[0],speakNow); return true; }
+  if(vs.length>1){ showSugg(vs.map(opChoice)); status('"'+vs[0].name+'" has '+vs.length+' versions. Tap yours, or type its number, like '+vs[0].id+'.'); return false; }
+  const names=opSearch(q); if(names.length===1) return opLookup(names[0],speakNow);
+  if(names.length){ showSugg(names.slice(0,8)); status('More than one card matches. Pick the one you mean.'); return false; }
+  status('No One Piece card found for "'+q+'". Check the spelling, or type its number, like OP01-001.',true); return false; }
+async function exactCard(name){
+  if(OPM){ try{ await loadOP(); }catch(e){ return null; } const id=opIdsIn(name)[0]; if(id) return opById.get(id);
+    const own=[...deck.map(d=>d.card),...game.players.flatMap(p=>p.cards.map(e=>e.card))].find(c=>c.name===name); if(own) return own;
+    const vs=opVersions(name); return vs.length===1?vs[0]:null; }
+  const mine=deck.find(d=>d.card.name===name); if(mine) return mine.card; const r=await getJSON(API+'/cards/named?exact='+encodeURIComponent(name)); return r.ok&&r.j&&r.j.object==='card'?r.j:null; }
 async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices} | null
+  if(OPM){ await loadOP(); const own=[...deck.map(d=>d.card),...game.players.flatMap(p=>p.cards.map(e=>e.card))];
+    const mine=bestBySound(alts,[...new Set(own.map(c=>c.name))].map(n=>({n,k:soundKey(n)})));          // the version this player already uses comes first
+    if(mine.length&&mine[0].sc>=0.8) return {card:own.find(c=>c.name===mine[0].n)};
+    const pick=vs=>vs.length===1?{card:vs[0]}:{choices:vs.map(opChoice),top:1,multi:true};
+    for(const a of alts){ const vs=opVersions(a); if(vs.length) return pick(vs); }
+    const cat=await loadCatalog(); if(!cat) return null; const top=bestBySound(alts,cat); if(!top.length) return null;
+    if(top[0].sc>=0.8&&(top.length<2||top[0].sc-top[1].sc>=0.05)){ const vs=opVersions(top[0].n); if(vs.length) return pick(vs); }
+    return {choices:top.slice(0,4).map(t=>t.n),top:top[0].sc}; }
   const names=[...new Set([...deck.map(d=>d.card.name),...game.players.flatMap(pl=>pl.cards.map(e=>e.card.name)),...store.get('recent',[])])];
   const mine=bestBySound(alts,names.map(n=>({n,k:soundKey(n)})));          // cards this player already uses come first
   if(mine.length&&mine[0].sc>=0.8){ const c=await exactCard(mine[0].n); if(c) return {card:c}; }
@@ -909,8 +1012,8 @@ async function resolveSpoken(alts){ // what the phone heard -> {card} | {choices
   return {choices:top.slice(0,4).map(t=>t.n),top:top[0].sc}; }
 
 /* ---------- deck and game (2 to 4 players) ---------- */
-const PH=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End step'], PHKEY=['untap','upkeep','draw','main1','combat','main2','end'];
-const PHSAY=['untap step','upkeep','draw step','first main phase','combat','second main phase','end step'];
+const PH=OPM?['Refresh','Draw','DON!!','Main','End']:['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End step'], PHKEY=OPM?['refresh','draw','don','main','end']:['untap','upkeep','draw','main1','combat','main2','end'];
+const PHSAY=OPM?['refresh phase','draw phase','DON phase','main phase','end phase']:['untap step','upkeep','draw step','first main phase','combat','second main phase','end step'];
 const CAMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function freshGame(n){ const players=[{name:'You',cards:[]}]; for(let i=1;i<n;i++) players.push({name:n===2?'Opponent':'Opponent '+i,cards:[]}); return {players,turn:0,phase:0}; }
@@ -919,7 +1022,7 @@ function loadGame(){ const g=store.get('game',null); if(!g) return freshGame(2);
   if(g.mine||g.theirs){ const n=freshGame(2); n.players[0].cards=g.mine||[]; n.players[1].cards=g.theirs||[]; n.phase=g.phase||0; n.turn=g.turn==='opp'?1:0; return n; }   // saved by an older version
   return freshGame(2); }
 let deck=store.get('deck',[]), game=loadGame();
-function trim(c){ const f=x=>({name:x.name,mana_cost:x.mana_cost,type_line:x.type_line,oracle_text:x.oracle_text,power:x.power,toughness:x.toughness,loyalty:x.loyalty,defense:x.defense});
+function trim(c){ if(c.game==='op') return {game:'op',id:c.id,name:c.name,type_line:c.type_line,oracle_text:c.oracle_text,colors:c.colors,op:c.op,image_uris:c.image_uris}; const f=x=>({name:x.name,mana_cost:x.mana_cost,type_line:x.type_line,oracle_text:x.oracle_text,power:x.power,toughness:x.toughness,loyalty:x.loyalty,defense:x.defense});
   const o=f(c); if(c.colors) o.colors=c.colors; if(c.card_faces&&c.card_faces.length&&c.oracle_text===undefined) o.card_faces=c.card_faces.map(x=>Object.assign(f(x),x.colors?{colors:x.colors}:{})); const img=imageOf(c); if(img) o.image_uris={normal:img}; return o; }
 function abilities(card){ const out=[]; faces(card).forEach(f=>(f.oracle_text||'').split('\n').forEach(l=>{ l=l.trim(); if(l) out.push(l); })); return out; }
 function phaseOf(line){           // which phase an ability triggers in, and on whose turn
@@ -940,7 +1043,21 @@ function combatHit(line,ownTurn){ // does this line matter in combat, given whet
   if(/\battacks?\b|\battacking\b|\battacked\b|combat damage/i.test(line)) return ownTurn;
   return false; }
 function eachLine(g,fn){ g.players.forEach((pl,pi)=>pl.cards.forEach(e=>abilities(e.card).forEach(line=>fn(pi,e.card.name,line)))); }
+function phaseOfOP(line){
+  if(/\[End of Your Turn\]|at the end of your turn/i.test(line)) return {phase:'end',who:'you'};
+  if(/at the end of (?:your opponent's|each|this) turn/i.test(line)) return {phase:'end',who:/opponent's/i.test(line)?'opp':'each'};
+  if(/\[Start of Your Turn\]|at the (?:start|beginning) of your turn/i.test(line)) return {phase:'refresh',who:'you'};
+  if(/\bDON!! phase\b/i.test(line)) return {phase:'don',who:'you'};
+  if(/\bdraw phase\b/i.test(line)) return {phase:'draw',who:'you'};
+  return null; }
+function phaseItemsOP(g){ const k=PHKEY[g.phase], out=[];      // One Piece: attacks happen in the main phase, so that is where attack and block abilities are called out
+  eachLine(g,(pi,name,line)=>{ const own=g.turn===pi, ph=phaseOfOP(line); let hit=false;
+    if(ph) hit=ph.phase===k&&(ph.who==='each'||(ph.who==='you'&&own)||(ph.who==='opp'&&!own));
+    else if(k==='main') hit=own?/\[(When Attacking|Activate\s*:\s*Main|Main|Rush|Double Attack|Banish)\]/i.test(line):/\[(Blocker|On Block|On Your Opponent'?s Attack|Opponent'?s Turn)\]/i.test(line);
+    if(hit) out.push({owner:pi,name,line,warn:pi!==0}); });
+  return out.sort((a,b)=>(b.warn?1:0)-(a.warn?1:0)); }
 function phaseItems(g){           // what matters in the current phase, from every field
+  if(OPM) return phaseItemsOP(g);
   const k=PHKEY[g.phase], out=[];
   eachLine(g,(pi,name,line)=>{ const ph=phaseOf(line), own=g.turn===pi; let hit=false;
     if(ph) hit=ph.phase===k&&(ph.who==='each'||(ph.who==='you'&&own)||(ph.who==='opp'&&!own));
@@ -949,11 +1066,11 @@ function phaseItems(g){           // what matters in the current phase, from eve
     else if(k==='draw') hit=/whenever a player draws/i.test(line)||(!own&&/whenever an opponent draws/i.test(line))||(own&&/whenever you draw/i.test(line));
     if(hit) out.push({owner:pi,name,line,warn:pi!==0}); });
   return out.sort((a,b)=>(b.warn?1:0)-(a.warn?1:0)); }
-function watchItems(g){ const out=[]; eachLine(g,(pi,name,line)=>{ if(/^(When|Whenever)\b/.test(line)&&!phaseOf(line)) out.push({owner:pi,name,line,warn:pi!==0}); }); return out; }
+function watchItems(g){ const out=[]; eachLine(g,(pi,name,line)=>{ if(OPM?(/\[On K\.?\s*O\.?\]|\bwhen(?:ever)?\b/i.test(line)&&!phaseOfOP(line)):(/^(When|Whenever)\b/.test(line)&&!phaseOf(line))) out.push({owner:pi,name,line,warn:pi!==0}); }); return out; }
 const poss=n=>n+"'s";
 const pname=i=>(game.players[i]&&game.players[i].name.trim())||('Opponent '+i);
 const label=it=>(it.owner===0?'Your ':poss(pname(it.owner))+' ')+it.name;
-const sayItem=it=>(it.warn?'Warning. ':'')+label(it)+': '+sayText(it.line,true);
+const sayItem=it=>(it.warn?'Warning. ':'')+label(it)+': '+(OPM?sayOP:sayText)(it.line,true);
 function alertEl(it){ const b=document.createElement('button'); b.type='button'; b.className='alert'+(it.warn?' warn':''); const h=document.createElement('b'); h.textContent=(it.warn?'Warning · ':'')+label(it); const t=document.createElement('span'); t.innerHTML=syms(it.line).replace(/\(([^)]*)\)/g,'<i>($1)</i>'); b.append(h,t); b.onclick=()=>sayList([sayItem(it)]); return b; }
 function chipEl(e,pi,i){ const c=document.createElement('span'); c.className='chip'+(pi?' theirs':''); const n=document.createElement('button'); n.type='button'; n.textContent=e.card.name; n.onclick=()=>{ showCard(e.card,true); scrollTo({top:0,behavior:'smooth'}); };
   const x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','Remove '+e.card.name); x.onclick=()=>{ game.players[pi].cards.splice(i,1); saveGame(); drawGame(); }; c.append(n,x); return c; }
@@ -967,7 +1084,7 @@ function matCard(e,pi,i){ const c=e.card, el=document.createElement('div'); el.c
   el.append(open,x); return el; }
 function drawnCard(c){ const f=faces(c)[0]||c, d=document.createElement('span'); d.className='drawn';      // a simple card drawn in the card's colors, when there is no picture
   const b=document.createElement('b'); b.textContent=c.name; const ar=document.createElement('span'); ar.className='ar'; const t=document.createElement('small'); t.textContent=(f.type_line||'').replace(/\s+—.*/,'');
-  d.append(b,ar,t); const pt=f.power!==undefined&&f.toughness!==undefined?f.power+'/'+f.toughness:f.loyalty||''; if(pt){ const em=document.createElement('em'); em.textContent=pt; d.append(em); } return d; }
+  d.append(b,ar,t); const pt=c.game==='op'?(c.op&&c.op.power?c.op.power:c.op&&c.op.cost!=null?'Cost '+c.op.cost:''):f.power!==undefined&&f.toughness!==undefined?f.power+'/'+f.toughness:f.loyalty||''; if(pt){ const em=document.createElement('em'); em.textContent=pt; d.append(em); } return d; }
 function openBig(card,read){        // the card fills the screen, picture on top and big words below, and is read out loud
   current=card; stopSpeaking(); const pic=imageOf(card);
   $('bigbody').innerHTML=(pic?'<img id="bigpic" alt="">':'')+cardHTML(card); if(pic) $('bigpic').src=pic;
@@ -1026,12 +1143,12 @@ $('switchTurn').onclick=()=>setPhase(0,(game.turn+1)%game.players.length);
 $('newGame').onclick=()=>{ const b=$('newGame'), idle='New game (clear every field)'; if(b.dataset.sure){ game.players.forEach(p=>{ p.cards=[]; }); game.turn=0; game.phase=0; saveGame(); drawGame(); stopSpeaking(); delete b.dataset.sure; b.textContent=idle; }
   else { b.dataset.sure='1'; b.textContent='Tap again to clear every field'; setTimeout(()=>{ delete b.dataset.sure; b.textContent=idle; },4000); } };
 function addField(pi,card){ if(!game.players[pi]) return; buzz(25); game.players[pi].cards.push({card:trim(card)}); saveGame(); drawGame(); toast('Added '+card.name+(pi===0?' to your field.':' to '+poss(pname(pi))+' field.')); }
-function addDeck(card){ if(deck.some(d=>d.card.name===card.name)) return false; deck.push({card:trim(card)}); deck.sort((a,b)=>a.card.name.localeCompare(b.card.name)); store.set('deck',deck); drawDeck(); return true; }
-function drawDeckPick(){ const pick=$('deckPick'); if(!pick) return; pick.textContent=''; deck.forEach(d=>{ const c=document.createElement('span'); c.className='chip'; const b=document.createElement('button'); b.type='button'; b.textContent='+ '+d.card.name; b.onclick=()=>addField(0,d.card); c.append(b); pick.append(c); });
+function addDeck(card){ if(deck.some(d=>ckey(d.card)===ckey(card))) return false; deck.push({card:trim(card)}); deck.sort((a,b)=>a.card.name.localeCompare(b.card.name)); store.set('deck',deck); drawDeck(); return true; }
+function drawDeckPick(){ const pick=$('deckPick'); if(!pick) return; pick.textContent=''; deck.forEach(d=>{ const c=document.createElement('span'); c.className='chip'; const b=document.createElement('button'); b.type='button'; b.textContent='+ '+clabel(d.card); b.onclick=()=>addField(0,d.card); c.append(b); pick.append(c); });
   if(!deck.length) pick.append(quiet('Your deck is empty. Open the "My deck" tab to load it.')); }
 function drawDeck(){ $('deckCount').textContent=deck.length?'('+deck.length+')':'';
   const list=$('deckList'); list.textContent=''; deck.forEach((d,i)=>{ const r=document.createElement('div'); r.className='drow';
-    const n=document.createElement('button'); n.type='button'; n.className='nm'; n.textContent=d.card.name; n.onclick=()=>{ showCard(d.card,true); scrollTo({top:0,behavior:'smooth'}); };
+    const n=document.createElement('button'); n.type='button'; n.className='nm'; n.textContent=clabel(d.card); n.onclick=()=>{ showCard(d.card,true); scrollTo({top:0,behavior:'smooth'}); };
     const f=document.createElement('button'); f.type='button'; f.className='mini tofield'; f.textContent='+ Field'; f.onclick=()=>addField(0,d.card);
     const x=document.createElement('button'); x.type='button'; x.className='mini'; x.textContent='Remove'; x.onclick=()=>{ deck.splice(i,1); store.set('deck',deck); drawDeck(); };
     r.append(n,f,x); list.append(r); });
@@ -1055,7 +1172,8 @@ function listenAdd(dest,btn,loop){
     const after=()=>{ if(!ended||busy) return; if(!heard) misses++; if(addLoop&&misses<3) start(); else { if(addLoop&&misses>=3) toast('I stopped listening because I did not hear a card name.'); finish(); } };
     r.onstart=()=>show(true);
     r.onresult=async e=>{ busy=true; heard=true; misses=0; const alts=[...e.results[0]].map(a=>cleanSpoken(a.transcript)).filter(Boolean); let card=null;
-      try{ const res=await resolveSpoken([...new Set(alts)]); card=res&&res.card?res.card:null; if(!card&&res&&res.choices&&res.top>=0.72) card=await exactCard(res.choices[0]); }
+      try{ const res=await resolveSpoken([...new Set(alts)]); card=res&&res.card?res.card:null; if(!card&&res&&res.multi){ showSugg(res.choices,c=>{ if(dest==='deck') toast(addDeck(c)?'Added '+clabel(c)+' to your deck.':clabel(c)+' is already in your deck.'); else addField(dest,c); }); scrollTo({top:0,behavior:'smooth'}); toast(res.choices[0].card.name+' has '+res.choices.length+' versions. Tap yours at the top.'); busy=false; addLoop=false; after(); return; }
+        if(!card&&res&&res.choices&&res.top>=0.72&&typeof res.choices[0]==='string') card=await exactCard(res.choices[0]); }
       catch(err){ toast('Could not reach the card database. Check your internet connection.',true); addLoop=false; busy=false; after(); return; }
       if(card){ if(dest==='deck') toast(addDeck(card)?'Added '+card.name+' to your deck.'+(loop?' Say the next card.':''):card.name+' is already in your deck.'); else addField(dest,card); }
       else toast('I heard "'+(alts[0]||'')+'" but found no card with that name. Say it again.',true);
@@ -1108,7 +1226,7 @@ $('photoClear').onclick=()=>{ try{ localStorage.removeItem('cc.photo'); }catch(e
 applyTheme(); applyPhoto();
 
 /* ---------- quick phrases: one tap says it out loud ---------- */
-const PHRASES=['I pass','In response','No blocks','Go to combat','Attacking','Blocking','End of turn','Your turn','Hold on, let me think','Can I see that card?','Ok, it resolves','Good game'];
+const PHRASES=OPM?['I pass','Attacking','No block','Blocking','No counter','Counter','Trigger','End of turn','Your turn','Hold on, let me think','Can I see that card?','Good game']:['I pass','In response','No blocks','Go to combat','Attacking','Blocking','End of turn','Your turn','Hold on, let me think','Can I see that card?','Ok, it resolves','Good game'];
 function phraseList(){ const v=store.get('phrases',null); return Array.isArray(v)&&v.length?v:PHRASES.slice(); }
 let bigT=0;
 function sayPhrase(text,btn){ sayList([text]); buzz(20);
@@ -1179,6 +1297,12 @@ async function recordLine(text,btn){
   mr.start(); timer=setTimeout(()=>recNow&&recNow.stop(),8000); }
 $('useMine').checked=store.get('useMine',true); $('useMine').onchange=()=>store.set('useMine',$('useMine').checked);
 loadClips(); drawClips();
+
+/* ---------- which card game ---------- */
+$('gMtg').classList.toggle('on',!OPM); $('gOp').classList.toggle('on',OPM); $('gMtg').setAttribute('aria-pressed',String(!OPM)); $('gOp').setAttribute('aria-pressed',String(OPM));
+function pickGame(g){ if((g==='op')===OPM) return; stopSpeaking(); try{ localStorage.setItem('cc.tcg',JSON.stringify(g)); }catch(e){} location.reload(); }
+$('gMtg').onclick=()=>pickGame('mtg'); $('gOp').onclick=()=>pickGame('op');
+if(OPM){ $('tagline').textContent='Reads One Piece card effects out loud, so nobody has to raise their voice.'; $('q').placeholder='Card name or number (OP01-001)'; $('creditMtg').hidden=true; $('creditOp').hidden=false; document.title='Shot Caller · One Piece'; loadCatalog(); }
 
 /* ---------- installable app, and the donation link ---------- */
 // Your Ko-fi page goes here once it exists. The link stays hidden in the Play Store app, which does not allow outside payment links.
