@@ -264,13 +264,13 @@ body.event .tabs{grid-template-columns:1fr}
 html,body{background:var(--bg)}
 body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%);background-attachment:scroll}
 .brand{display:flex;align-items:center;gap:12px}
-.newsbtn{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;color:var(--brass);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;flex:none}
-.newsbtn .nb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--brass) 70%,#fff),var(--brass));color:var(--brass-ink);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--brass),0 6px 16px rgba(0,0,0,.35);transition:transform .15s}
+.newsbtn{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;color:var(--brass);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.newsbtn .nb{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--brass) 70%,#fff),var(--brass));color:var(--brass-ink);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--brass),0 6px 16px rgba(0,0,0,.35);transition:transform .15s}
 .newsbtn:active .nb{transform:scale(.93)}
-.newsbtn svg{width:34px;height:34px}
+.newsbtn svg{width:44px;height:44px}
 .newsbtn.on .nb{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink),0 6px 16px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:no-preference){ .newsbtn .nb{animation:nbglow 3.2s ease-in-out infinite} }
-@keyframes nbglow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 8px var(--brass))}}
+@keyframes nbglow{0%,100%{filter:drop-shadow(0 0 4px var(--brass))}50%{filter:drop-shadow(0 0 14px var(--brass))}}
 .newshead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .newshead #newsBack{padding:8px 12px;font-size:14px}
 .logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
@@ -1276,13 +1276,13 @@ const STYLES={
   bloom:{n:'Sweet Bloom',light:true,sw:['#ffd6ea','#ff8fc4'],pal:{bg:'#ffe6f2',bgB:'#ece2ff',a1:'#ff8fc4',a2:'#b79cff',a3:'#ffc2df',glow:'#ffd6ea'},chime:{type:'sine',notes:[[1047,0,.3],[1319,.11,.3],[1568,.22,.45]],gain:.07}},
   seas:{n:'High Seas',sw:['#082a33','#f2d58a'],pal:{bg:'#082a33',bgB:'#051a26',a1:'#f2d58a',a2:'#e8873f',a3:'#5a2c12',glow:'#0f5b66'},chime:{type:'sine',notes:[[1175,0,.45],[1175,.24,.6]]}},
 };
-const TH={W:{n:'White',sw:'#f3e6b3',bg:'#2b2718',a:'#f7e9b0'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'},pk:{n:'Pink',sw:'#ff8fc4',bg:'#36122c',a:'#ff9ccf'},lv:{n:'Lavender',sw:'#b79cff',bg:'#211a3d',a:'#c7b3ff'},mt:{n:'Mint',sw:'#7fe0c2',bg:'#0f2a26',a:'#8ff0d0'},pc:{n:'Peach',sw:'#ffb38a',bg:'#33201a',a:'#ffbe98'}};
+const TH={W:{n:'White',sw:'#ffffff',bg:'#1d2128',a:'#ffffff'},U:{n:'Blue',sw:'#3d8fe0',bg:'#0d1b38',a:'#55aaff'},B:{n:'Black',sw:'#3b3344',bg:'#141017',a:'#b9a0f5'},R:{n:'Red',sw:'#e2553f',bg:'#2d1013',a:'#ff6f52'},G:{n:'Green',sw:'#3aa765',bg:'#0e2718',a:'#52d98f'},pk:{n:'Pink',sw:'#ff8fc4',bg:'#36122c',a:'#ff9ccf'},lv:{n:'Lavender',sw:'#b79cff',bg:'#211a3d',a:'#c7b3ff'},mt:{n:'Mint',sw:'#7fe0c2',bg:'#0f2a26',a:'#8ff0d0'},pc:{n:'Peach',sw:'#ffb38a',bg:'#33201a',a:'#ffbe98'}};
 const lum=h=>{ const n=parseInt(h.slice(1),16); return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255; };
 const curStyle=()=>{ const v=store.get('style','classic'); return STYLES[v]?v:'classic'; };
 function applyTheme(){ const st=curStyle(), t=(store.get('theme',[])||[]).filter(k=>TH[k]).slice(0,2), root=document.documentElement, r=root.style;
   root.dataset.style=st; ['--bg','--bgB','--a1','--a2','--a3','--glow','--glow2','--bink'].forEach(k=>r.removeProperty(k)); const light=!!STYLES[st].light;
   const pal=STYLES[st].pal; if(pal) Object.keys(pal).forEach(k=>r.setProperty('--'+k,pal[k]));
-  if(t.length&&light){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // a light style uses soft tints of the chosen colors
+  if(t.length&&light){ const sv=c=>lum(c.sw)>0.85?Object.assign({},c,{sw:'#8f9bb0'}):c, c1=sv(TH[t[0]]), c2=sv(TH[t[1]||t[0]]), two=t.length>1;      // a light style uses soft tints of the chosen colors; white becomes silver so it still shows
     r.setProperty('--bg','color-mix(in srgb,'+c1.sw+' 20%,#fff)'); r.setProperty('--bgB','color-mix(in srgb,'+c2.sw+' 20%,#fff)'); r.setProperty('--a1',c1.sw); r.setProperty('--a2',two?c2.sw:'color-mix(in srgb,'+c1.sw+' 70%,#fff)');
     r.setProperty('--a3','color-mix(in srgb,'+c2.sw+' 40%,#fff)'); r.setProperty('--glow','color-mix(in srgb,'+c2.sw+' 30%,#fff)'); if(two) r.setProperty('--glow2','color-mix(in srgb,'+c1.sw+' 26%,#fff)'); r.setProperty('--bink',lum(c1.sw)<0.45?'#ffffff':'#2b0c20'); }
   else if(t.length){ const c1=TH[t[0]], c2=TH[t[1]||t[0]], two=t.length>1;      // chosen colors win over the style's own palette
