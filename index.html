@@ -215,6 +215,9 @@ body.event .tabs{grid-template-columns:1fr}
 .linkcard .go{color:var(--brass);font-weight:800}
 .linkcard.local{border-color:color-mix(in srgb,var(--brass) 55%,var(--line))}
 .buycard{display:inline-block;margin-top:10px;font-weight:700;color:var(--paper-ink)}
+/* veteran-owned badge */
+.vet{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--brass) 60%,var(--line));background:color-mix(in srgb,var(--brass) 10%,var(--bg2));color:var(--ink);font-weight:700;font-size:15px;line-height:1.35}
+.vet svg{width:26px;height:26px;flex:none;fill:var(--brass);filter:drop-shadow(0 1px 0 var(--a3))}
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;background:#0b0e12;display:flex;flex-direction:column}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -413,6 +416,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
       <button type="button" class="newsbtn" id="newsBtn" aria-label="Game news and buying cards"><span class="nb"><svg id="newsIcon" viewBox="0 0 32 32" aria-hidden="true"></svg></span><span class="nl">News</span></button>
     </div>
     <p id="tagline">Reads Magic card effects out loud, so nobody has to raise their voice.</p>
+    <p class="vet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg><span>Veteran-owned and made with care, so no one gets left out of the game.</span></p>
     <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic: The Gathering</button><button type="button" id="gOp">One Piece</button></div>
   </header>
 
