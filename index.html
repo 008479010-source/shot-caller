@@ -216,6 +216,10 @@ body.event .tabs{grid-template-columns:1fr}
 .linkcard.local{border-color:color-mix(in srgb,var(--brass) 55%,var(--line))}
 .buycard{display:inline-block;margin-top:10px;font-weight:700;color:var(--paper-ink)}
 /* veteran-owned badge */
+.donbar{display:flex;align-items:center;justify-content:center;gap:9px;margin:10px 0 0;padding:8px 14px;border-radius:14px;background:linear-gradient(90deg,#e8456b,#ff7a59);color:#fff;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(232,69,107,.3)}
+.donbar[hidden]{display:none}
+.donbar svg{width:20px;height:20px;flex:none}
+.donbar:active{transform:scale(.98)}
 .vet{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--brass) 60%,var(--line));background:color-mix(in srgb,var(--brass) 10%,var(--bg2));color:var(--ink);font-weight:700;font-size:15px;line-height:1.35}
 .vet svg{width:26px;height:26px;flex:none;fill:var(--brass);filter:drop-shadow(0 1px 0 var(--a3))}
 /* overlays */
@@ -417,6 +421,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     </div>
     <p id="tagline">Reads Magic card effects out loud, so nobody has to raise their voice.</p>
     <p class="vet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg><span>Veteran-owned and made with care, so no one gets left out of the game.</span></p>
+    <a id="supportTop" class="donbar" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Help keep Shot Caller free</span></a>
     <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic: The Gathering</button><button type="button" id="gOp">One Piece</button></div>
   </header>
 
@@ -1449,7 +1454,7 @@ if(OPM){ $('tagline').textContent='Reads One Piece card effects out loud, so nob
 const SUPPORT_URL='https://ko-fi.com/shotcaller';
 try{ if(document.referrer.startsWith('android-app://')||/[?&]app=play\b/.test(location.search)) localStorage.setItem('cc.play','1'); }catch(e){}
 const inPlayApp=(()=>{ try{ return localStorage.getItem('cc.play')==='1'; }catch(e){ return false; } })();
-if(SUPPORT_URL&&!inPlayApp){ $('support').href=SUPPORT_URL; $('support').hidden=false; }
+if(SUPPORT_URL&&!inPlayApp){ for(const id of ['support','supportTop']){ $(id).href=SUPPORT_URL; $(id).hidden=false; } }
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- in-app browser notice and phone check ---------- */
