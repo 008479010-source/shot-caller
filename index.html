@@ -1446,7 +1446,7 @@ if(OPM){ $('tagline').textContent='Reads One Piece card effects out loud, so nob
 
 /* ---------- installable app, and the donation link ---------- */
 // Your Ko-fi page goes here once it exists. The link stays hidden in the Play Store app, which does not allow outside payment links.
-const SUPPORT_URL='';
+const SUPPORT_URL='https://ko-fi.com/shotcaller';
 try{ if(document.referrer.startsWith('android-app://')||/[?&]app=play\b/.test(location.search)) localStorage.setItem('cc.play','1'); }catch(e){}
 const inPlayApp=(()=>{ try{ return localStorage.getItem('cc.play')==='1'; }catch(e){ return false; } })();
 if(SUPPORT_URL&&!inPlayApp){ $('support').href=SUPPORT_URL; $('support').hidden=false; }
