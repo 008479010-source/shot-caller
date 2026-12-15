@@ -177,9 +177,11 @@ body.event .tabs{grid-template-columns:1fr}
 @media (prefers-reduced-motion:no-preference){ .clip .rec.on{animation:pulse 1s infinite} }
 .support{display:block;margin:0 auto 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--brass);font-weight:700;text-align:center;text-decoration:none;max-width:420px}
 /* card game picker, One Piece bits */
-.gamepick{display:inline-grid;grid-template-columns:1fr 1fr;margin-top:12px;border:2px solid var(--line);border-radius:999px;overflow:hidden}
-.gamepick button{border:0;background:var(--bg2);color:var(--muted);font-weight:700;font-size:15px;padding:9px 18px;min-height:44px}
+.gamepick{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:14px;border:3px solid var(--brass);border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.gamepick button{border:0;background:var(--bg2);color:var(--muted);font-family:var(--display);font-weight:700;font-size:clamp(17px,5vw,21px);line-height:1.15;padding:14px 10px;min-height:68px;text-align:center}
+.gamepick button+button{border-left:3px solid var(--brass)}
 .gamepick button.on{background:var(--brass);color:var(--brass-ink)}
+.gamepick button.on::before{content:"✓ "}
 .kw{display:inline-block;background:#26221a;color:#fff;border-radius:5px;padding:0 6px;margin:0 2px 2px 0;font-size:.86em;font-weight:700;font-style:normal}
 .opid{margin:8px 0 0;font-size:13px;color:var(--paper-muted)}
 .scanpick{position:relative;z-index:3;display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto;padding:4px 12px 10px}
@@ -379,7 +381,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
       <h1>Shot Caller</h1>
     </div>
     <p id="tagline">Reads Magic card effects out loud, so nobody has to raise their voice.</p>
-    <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic</button><button type="button" id="gOp">One Piece</button></div>
+    <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic: The Gathering</button><button type="button" id="gOp">One Piece</button></div>
   </header>
 
   <p id="inapp" hidden><b>This page is open inside another app.</b> Voice and the camera often do not work here. Open the menu (three dots) and choose "Open in Chrome" or "Open in browser."</p>
