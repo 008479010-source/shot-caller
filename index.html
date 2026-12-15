@@ -90,7 +90,7 @@ footer a{color:var(--muted)}
 /* add row, tabs, game, deck */
 .addrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
 .addrow button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 6px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);font-weight:700;font-size:15px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
 .tab{padding:13px 8px;border:0;background:var(--bg2);font-weight:700;color:var(--muted)}
 .tab.on{background:var(--brass);color:var(--brass-ink)}
 #game,#deck{display:flex;flex-direction:column;gap:10px}
@@ -116,8 +116,13 @@ footer a{color:var(--muted)}
 .chip button{background:none;border:0;padding:9px 12px;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip .x{padding:9px 12px 9px 6px;color:var(--muted);font-weight:700}
 .chip.theirs{border-color:#7a3a36}
-.watch{display:flex;flex-direction:column;gap:6px}
-.watch .alert{font-size:15.5px}
+.watch{display:flex;flex-direction:column;gap:8px}
+.watch .alert{font-size:18px;line-height:1.4;padding:12px 14px}
+.watch .alert b{font-size:14px}
+.watchbox{border:3px solid var(--brass);border-radius:18px;padding:14px 14px 16px;background:color-mix(in srgb,var(--brass) 10%,var(--bg2));box-shadow:0 0 0 4px color-mix(in srgb,var(--brass) 14%,transparent)}
+h2.watchhead{display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-size:clamp(20px,6vw,24px);letter-spacing:.02em;text-transform:none;color:var(--brass)}
+h2.watchhead svg{width:30px;height:30px;flex:none}
+.watchsub{margin:4px 0 10px;color:var(--muted);font-size:15px}
 #deckList{display:flex;flex-direction:column;gap:6px}
 .drow{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px}
 .drow .nm{flex:1;min-width:0;background:none;border:0;text-align:left;padding:9px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -147,7 +152,7 @@ footer a{color:var(--muted)}
 body.event .eventbar{border-color:var(--brass);background:#2a2412}
 body.event .eventbar small{color:var(--brass)}
 body.event #game,body.event #tabGame,body.event #addRow button[data-p],body.event .tofield{display:none!important}
-body.event .tabs{grid-template-columns:1fr 1fr}
+body.event .tabs{grid-template-columns:1fr}
 
 /* the play mat: every card on a field as a little card you can tap */
 .mat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--bg) 70%,#000);box-shadow:inset 0 2px 8px rgba(0,0,0,.45)}
@@ -178,7 +183,7 @@ body.event .tabs{grid-template-columns:1fr 1fr}
 .support{display:block;margin:0 auto 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--brass);font-weight:700;text-align:center;text-decoration:none;max-width:420px}
 /* card game picker, One Piece bits */
 .gamepick{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:14px;border:3px solid var(--brass);border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.gamepick button{border:0;background:var(--bg2);color:var(--muted);font-family:var(--display);font-weight:700;font-size:clamp(17px,5vw,21px);line-height:1.15;padding:14px 10px;min-height:68px;text-align:center}
+.gamepick button{border:0;background:var(--bg2);color:var(--muted);font-family:var(--display);font-weight:700;font-size:clamp(21px,6.4vw,27px);line-height:1.1;padding:16px 8px;min-height:84px;text-align:center}
 .gamepick button+button{border-left:3px solid var(--brass)}
 .gamepick button.on{background:var(--brass);color:var(--brass-ink)}
 .gamepick button.on::before{content:"✓ "}
@@ -259,6 +264,15 @@ body.event .tabs{grid-template-columns:1fr 1fr}
 html,body{background:var(--bg)}
 body{background:radial-gradient(900px 420px at 50% -80px,var(--glow) 0%,transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/22px 22px,radial-gradient(620px 460px at 100% 100%,var(--glow2,transparent) 0%,transparent 72%),linear-gradient(160deg,var(--bg) var(--mixAt,30%),var(--bgB) 100%);background-attachment:scroll}
 .brand{display:flex;align-items:center;gap:12px}
+.newsbtn{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;color:var(--brass);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.newsbtn .nb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--brass) 70%,#fff),var(--brass));color:var(--brass-ink);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--brass),0 6px 16px rgba(0,0,0,.35);transition:transform .15s}
+.newsbtn:active .nb{transform:scale(.93)}
+.newsbtn svg{width:34px;height:34px}
+.newsbtn.on .nb{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink),0 6px 16px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:no-preference){ .newsbtn .nb{animation:nbglow 3.2s ease-in-out infinite} }
+@keyframes nbglow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 8px var(--brass))}}
+.newshead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.newshead #newsBack{padding:8px 12px;font-size:14px}
 .logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 0 var(--a3))}
 header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,40px);letter-spacing:.02em;color:var(--brass);text-shadow:3px 3px 0 var(--a3);line-height:1}
 header p{margin-top:8px}
@@ -390,6 +404,7 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="duoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><circle cx="32" cy="32" r="30" style="fill:var(--a1)"/><path d="M14 27v10h7l14 9V18l-14 9z" style="fill:var(--bg)"/><path d="M41 24q6 8 0 16M46 19q10 13 0 26" fill="none" style="stroke:var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>
       <h1>Shot Caller</h1>
+      <button type="button" class="newsbtn" id="newsBtn" aria-label="Game news and buying cards"><span class="nb"><svg id="newsIcon" viewBox="0 0 32 32" aria-hidden="true"></svg></span><span class="nl">News</span></button>
     </div>
     <p id="tagline">Reads Magic card effects out loud, so nobody has to raise their voice.</p>
     <div class="gamepick" role="group" aria-label="Which card game"><button type="button" id="gMtg">Magic: The Gathering</button><button type="button" id="gOp">One Piece</button></div>
@@ -451,7 +466,6 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
   <nav class="tabs" aria-label="Game tools">
     <button class="tab on" id="tabGame" type="button">Game</button>
     <button class="tab" id="tabDeck" type="button">My deck <span id="deckCount"></span></button>
-    <button class="tab" id="tabNews" type="button">News &amp; cards</button>
   </nav>
 
   <section id="game" aria-label="Game">
@@ -464,13 +478,16 @@ body.hasphoto{background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 74%,
     <button class="big" id="nextPhase" type="button">Next: Upkeep</button>
     <div id="alerts"></div>
     <div id="fields"></div>
-    <h2>Watch for</h2>
-    <div class="watch" id="watch"></div>
+    <div class="watchbox">
+      <h2 class="watchhead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch for these effects</h2>
+      <p class="watchsub">Abilities on the table that can go off at any moment. Tap one to hear it.</p>
+      <div class="watch" id="watch"></div>
+    </div>
     <button class="plain" id="newGame" type="button">New game (clear every field)</button>
   </section>
 
   <section id="news" aria-label="News and buying cards" hidden>
-    <h2 id="newsHead">Game news</h2>
+    <div class="newshead"><h2 id="newsHead">Game news</h2><button type="button" class="plain" id="newsBack">Back to the game</button></div>
     <div class="links" id="newsLinks"></div>
     <h2 style="margin-top:16px">Buy cards</h2>
     <div class="links" id="buyLinks"></div>
@@ -1246,8 +1263,8 @@ function listenAdd(dest,btn,loop){
 $('deckSay').onclick=()=>listenAdd('deck',$('deckSay'),true);
 $('deckClear').onclick=()=>{ if($('deckClear').dataset.sure){ deck=[]; store.set('deck',deck); drawDeck(); delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; }
   else { $('deckClear').dataset.sure='1'; $('deckClear').textContent='Tap again to clear your deck'; setTimeout(()=>{ delete $('deckClear').dataset.sure; $('deckClear').textContent='Clear my deck'; },4000); } };
-function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('news').hidden=which!=='news'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); $('tabNews').classList.toggle('on',which==='news'); if(which==='news') drawNews(); }
-$('tabGame').onclick=()=>tab('game'); $('tabDeck').onclick=()=>tab('deck'); $('tabNews').onclick=()=>tab('news');
+function tab(which){ $('game').hidden=which!=='game'; $('deck').hidden=which!=='deck'; $('news').hidden=which!=='news'; $('tabGame').classList.toggle('on',which==='game'); $('tabDeck').classList.toggle('on',which==='deck'); $('newsBtn').classList.toggle('on',which==='news'); if(which==='news') drawNews(); }
+$('tabGame').onclick=()=>tab('game'); $('tabDeck').onclick=()=>tab('deck');
 drawGame(); drawDeck();
 
 /* ---------- your style, colors and picture ---------- */
@@ -1396,6 +1413,13 @@ function buyUrl(q){ const u='https://www.tcgplayer.com/search/'+(OPM?'one-piece-
 function linkCard(icon,title,sub,url,local){ const a=document.createElement('a'); a.className='linkcard'+(local?' local':''); a.href=url; a.target='_blank'; a.rel='noopener';
   a.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[icon]+'</svg></span><span><b></b><small></small></span><span class="go" aria-hidden="true">↗</span>';
   a.querySelector('b').textContent=title; a.querySelector('small').textContent=sub; return a; }
+const NEWSICON=OPM?      // a ship's wheel for One Piece, a spellbook with a spark for Magic (simple drawings of our own)
+  '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M6.8 6.8l3.5 3.5M21.7 21.7l3.5 3.5M6.8 25.2l3.5-3.5M21.7 10.3l3.5-3.5"/></g><g fill="currentColor"><circle cx="16" cy="2.6" r="1.8"/><circle cx="16" cy="29.4" r="1.8"/><circle cx="2.6" cy="16" r="1.8"/><circle cx="29.4" cy="16" r="1.8"/></g>':
+  '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9c4-2 8-2 11 1 3-3 7-3 11-1v16c-4-2-8-2-11 1-3-3-7-3-11-1z"/><path d="M16 10v16"/></g><path fill="currentColor" d="M23 2.5l1.1 2.9 2.9 1.1-2.9 1.1L23 10.5l-1.1-2.9L19 6.5l2.9-1.1zM9 3.5l.8 1.9 1.9.8-1.9.8L9 8.9l-.8-1.9-1.9-.8 1.9-.8z"/>';
+$('newsIcon').innerHTML=NEWSICON;
+function openNews(){ tab('news'); $('newsBtn').classList.add('on'); $('news').scrollIntoView({behavior:'smooth',block:'start'}); }
+$('newsBtn').onclick=()=>{ if(!$('news').hidden){ tab('game'); $('newsBtn').classList.remove('on'); return; } openNews(); };
+$('newsBack').onclick=()=>{ tab(document.body.classList.contains('event')?'deck':'game'); $('newsBtn').classList.remove('on'); scrollTo({top:0,behavior:'smooth'}); };
 function drawNews(){ $('newsHead').textContent=(OPM?'One Piece':'Magic: The Gathering')+' news';
   const nl=$('newsLinks'); nl.textContent=''; NEWS.forEach(n=>nl.append(linkCard(...n)));
   const bl=$('buyLinks'); bl.textContent='';
